@@ -1,0 +1,169 @@
+<?php
+// Busca config.php fuera de public_html; permite una ruta alternativa por variable de entorno.
+$configPath = getenv('TUPOINT_MASCOTAS_CONFIG') ?: '';
+if ($configPath === '') {
+  foreach ([dirname(__DIR__) . '/config.php', dirname(__DIR__, 2) . '/config.php'] as $candidate) {
+    if (is_file($candidate)) { $configPath = $candidate; break; }
+  }
+}
+if ($configPath === '' || !is_file($configPath)) $configPath = __DIR__ . '/config.example.php';
+$config = require $configPath;
+if (session_status() !== PHP_SESSION_ACTIVE) session_start();
+
+function db(): PDO {
+  static $pdo = null; global $config;
+  if ($pdo) return $pdo;
+  $pdo = new PDO('mysql:host='.$config['db_host'].';dbname='.$config['db_name'].';charset=utf8mb4', $config['db_user'], $config['db_pass'], [
+    PDO::ATTR_ERRMODE => PDO::ERRMODE_EXCEPTION,
+    PDO::ATTR_DEFAULT_FETCH_MODE => PDO::FETCH_ASSOC,
+    PDO::ATTR_EMULATE_PREPARES => false,
+  ]);
+  return $pdo;
+}
+function h($v): string { return htmlspecialchars((string)$v, ENT_QUOTES, 'UTF-8'); }
+function url(string $path=''): string { global $config; return rtrim($config['base_url'] ?? '', '/') . '/' . ltrim($path, '/'); }
+function logged_user(): ?array { return $_SESSION['usuario'] ?? null; }
+function require_login(): void { if (!logged_user()) { header('Location: '.url('ingresar.php')); exit; } }
+function admin_activo(): bool {
+  $user = logged_user();
+  if (($user['rol'] ?? '') !== 'admin') return false;
+  $query = db()->prepare("SELECT 1 FROM usuarios WHERE id = ? AND rol = 'admin' AND activo = 1");
+  $query->execute([$user['id']]);
+  return (bool) $query->fetchColumn();
+}
+function csrf_token(): string { if (empty($_SESSION['csrf'])) $_SESSION['csrf'] = bin2hex(random_bytes(32)); return $_SESSION['csrf']; }
+function csrf_check(int $failureStatus = 419): void {
+  $expected = $_SESSION['csrf'] ?? '';
+  $submitted = $_POST['csrf'] ?? null;
+  if ($expected === '' || !is_string($submitted) || !hash_equals($expected, $submitted)) {
+    http_response_code($failureStatus);
+    exit('La sesión expiró. Recarga la página e inténtalo de nuevo.');
+  }
+}
+function json_out(array $data, int $status=200): never { http_response_code($status); header('Content-Type: application/json; charset=utf-8'); echo json_encode($data, JSON_UNESCAPED_UNICODE|JSON_UNESCAPED_SLASHES); exit; }
+function valid_image(array $file): bool { return isset($file['tmp_name']) && $file['error'] === UPLOAD_ERR_OK && $file['size'] <= 8*1024*1024 && @getimagesize($file['tmp_name']) !== false; }
+function store_image(array $file): string {
+  global $config;
+  if (!valid_image($file)) throw new RuntimeException('La imagen debe ser válida y pesar máximo 8 MB.');
+  $info = getimagesize($file['tmp_name']); $mime = $info['mime'] ?? '';
+  $ext = ['image/jpeg'=>'jpg','image/png'=>'png','image/webp'=>'webp','image/gif'=>'gif'][$mime] ?? null;
+  if (!$ext) throw new RuntimeException('Formato permitido: JPG, PNG, WEBP o GIF.');
+  if (!is_dir($config['upload_dir']) && !mkdir($config['upload_dir'], 0755, true)) throw new RuntimeException('No se pudo crear la carpeta de imágenes.');
+  $name = bin2hex(random_bytes(18)).'.'.$ext;
+  if (!move_uploaded_file($file['tmp_name'], rtrim($config['upload_dir'],'/').'/'.$name)) throw new RuntimeException('No se pudo guardar la imagen.');
+  return rtrim($config['upload_url'],'/').'/'.$name;
+}
+function cosine_similarity(array $a, array $b): float {
+  if (!$a || count($a)!==count($b)) return 0.0;
+  $dot=0.0; $na=0.0; $nb=0.0;
+  foreach ($a as $i=>$x) { $y=(float)$b[$i]; $x=(float)$x; $dot += $x*$y; $na += $x*$x; $nb += $y*$y; }
+  if ($na<=0 || $nb<=0) return 0.0;
+  return max(-1.0,min(1.0,$dot/(sqrt($na)*sqrt($nb))));
+}
+function report_image(array $report): string { return $report['archivo'] ?? 'assets/paw-placeholder.svg'; }
+function local_upload_path(string $publicPath): ?string {
+  global $config;
+  $uploadUrl = trim((string)($config['upload_url'] ?? ''), '/');
+  $publicPath = ltrim($publicPath, '/');
+  if ($uploadUrl === '' || strpos($publicPath, $uploadUrl.'/') !== 0) return null;
+  $file = basename($publicPath);
+  $path = rtrim((string)$config['upload_dir'], '/\\').DIRECTORY_SEPARATOR.$file;
+  return is_file($path) ? $path : null;
+}
+function ai_embedding_from_file(string $path): ?array {
+  global $config;
+  $base = rtrim((string)($config['ai_url'] ?? ''), '/');
+  if ($base === '' || !is_file($path)) return null;
+  $mime = @mime_content_type($path) ?: 'image/jpeg';
+  try {
+    if (function_exists('curl_init')) {
+      $ch = curl_init($base.'/embedding');
+      $headers = [];
+      if (!empty($config['ai_api_key'])) $headers[] = 'Authorization: Bearer '.$config['ai_api_key'];
+      curl_setopt_array($ch, [
+        CURLOPT_POST => true,
+        CURLOPT_RETURNTRANSFER => true,
+        CURLOPT_HTTPHEADER => $headers,
+        CURLOPT_POSTFIELDS => ['file' => new CURLFile($path, $mime, 'foto.jpg')],
+        CURLOPT_CONNECTTIMEOUT => 4,
+        CURLOPT_TIMEOUT => 20,
+      ]);
+      $raw = curl_exec($ch);
+      $status = (int)curl_getinfo($ch, CURLINFO_HTTP_CODE);
+      curl_close($ch);
+      if ($raw !== false && $status >= 200 && $status < 300) {
+        $decoded = json_decode($raw, true);
+        if (isset($decoded['embedding']) && is_array($decoded['embedding']) && count($decoded['embedding']) === 512) return $decoded['embedding'];
+      }
+    }
+  } catch (Throwable $e) {}
+  return null;
+}
+function image_palette_profile(string $path, int $size=24): ?array {
+  if (!extension_loaded('gd') || !is_file($path)) return null;
+  $info = @getimagesize($path);
+  if (!$info) return null;
+  [$w,$h] = $info;
+  $mime = $info['mime'] ?? '';
+  $create = ['image/jpeg'=>'imagecreatefromjpeg','image/png'=>'imagecreatefrompng','image/webp'=>'imagecreatefromwebp','image/gif'=>'imagecreatefromgif'][$mime] ?? null;
+  if (!$create || !function_exists($create)) return null;
+  $src = @$create($path);
+  if (!$src) return null;
+  $thumb = imagecreatetruecolor($size, $size);
+  imagecopyresampled($thumb, $src, 0, 0, 0, 0, $size, $size, $w, $h);
+  imagedestroy($src);
+  $bins = ['white'=>0,'black'=>0,'gray'=>0,'brown'=>0,'tan'=>0,'cream'=>0,'other'=>0];
+  $avg = [0,0,0];
+  $total = $size*$size;
+  for ($y=0; $y<$size; $y++) {
+    for ($x=0; $x<$size; $x++) {
+      $rgb = imagecolorat($thumb, $x, $y);
+      $r = ($rgb >> 16) & 255; $g = ($rgb >> 8) & 255; $b = $rgb & 255;
+      $avg[0]+=$r; $avg[1]+=$g; $avg[2]+=$b;
+      $max=max($r,$g,$b); $min=min($r,$g,$b); $sat=$max===0?0:($max-$min)/$max; $light=($max+$min)/2;
+      if ($light >= 218 && $sat < .24) $bins['white']++;
+      elseif ($light <= 58) $bins['black']++;
+      elseif ($sat < .16) $bins['gray']++;
+      elseif ($r > 150 && $g > 125 && $b > 85 && $sat < .33) $bins['cream']++;
+      elseif ($r > 128 && $g > 88 && $b < 115) $bins['tan']++;
+      elseif ($r > 72 && $g > 38 && $g < 125 && $b < 95) $bins['brown']++;
+      else $bins['other']++;
+    }
+  }
+  imagedestroy($thumb);
+  foreach ($avg as $i=>$v) $avg[$i] = $v/$total;
+  return ['bins'=>$bins,'avg'=>$avg,'total'=>$total];
+}
+function dominant_pet_color(string $path): array {
+  $profile = image_palette_profile($path, 36);
+  if (!$profile) return ['valor'=>'','confianza'=>0.0,'hex'=>null];
+  $bins = $profile['bins']; $total = max(1, (int)$profile['total']);
+  arsort($bins);
+  $top = array_key_first($bins);
+  $ratio = $bins[$top] / $total;
+  $map = ['white'=>'Blanco','black'=>'Negro','gray'=>'Gris','brown'=>'Marrón','tan'=>'Canela','cream'=>'Crema','other'=>'Mixto'];
+  [$r,$g,$b] = array_map(fn($v)=>(int)round($v), $profile['avg']);
+  if (($bins['white'] / $total) >= .30) { $top = 'white'; $ratio = max($ratio, $bins['white'] / $total); }
+  if (($bins['white'] + $bins['cream']) / $total >= .46 && $bins['brown'] / $total < .22) {
+    $top = $bins['white'] >= $bins['cream'] ? 'white' : 'cream';
+    $ratio = ($bins['white'] + $bins['cream']) / $total;
+  }
+  return ['valor'=>$map[$top] ?? '', 'confianza'=>round(min(.96, max(.46, $ratio)), 4), 'hex'=>sprintf('#%02x%02x%02x',$r,$g,$b)];
+}
+function local_visual_similarity(string $aPath, string $bPath): ?float {
+  if (is_file($aPath) && is_file($bPath) && @sha1_file($aPath) === @sha1_file($bPath)) return 1.0;
+  $a = image_palette_profile($aPath, 20);
+  $b = image_palette_profile($bPath, 20);
+  if (!$a || !$b) return null;
+  $keys = array_keys($a['bins']);
+  $distance = 0.0;
+  foreach ($keys as $k) {
+    $pa = $a['bins'][$k] / max(1, $a['total']);
+    $pb = $b['bins'][$k] / max(1, $b['total']);
+    $distance += abs($pa - $pb);
+  }
+  $avgDist = 0.0;
+  for ($i=0; $i<3; $i++) $avgDist += abs($a['avg'][$i] - $b['avg'][$i]) / 255;
+  $score = 1 - min(1, ($distance / 2) * .72 + ($avgDist / 3) * .28);
+  return max(0.0, min(1.0, $score));
+}

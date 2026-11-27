@@ -1,0 +1,17 @@
+.zona-page { max-width: 48rem; padding-bottom: 2rem; }
+.zona-page .form-card { margin-bottom: 1rem; }
+.zona-page h2 { margin: 0 0 .5rem; }
+.zona-form, .zona-lista-titulo {
+    display: flex;
+    align-items: end;
+    flex-wrap: wrap;
+    gap: .75rem 1rem;
+    margin-block: 1rem;
+}
+.zona-form .field { min-width: 9rem; margin: 0; }
+.zona-form .btn { min-height: 44px; }
+.zona-lista-titulo { justify-content: space-between; }
+.zona-lista-titulo h2 { margin: 0; }
+.zona-aviso { display: grid; gap: .25rem; padding: .875rem .25rem; border-top: 1px solid var(--line); }
+.zona-aviso span, .zona-aviso time { color: var(--muted); }
+.zona-aviso time { font-size: .8rem; }

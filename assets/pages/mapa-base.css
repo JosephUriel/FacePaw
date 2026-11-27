@@ -1,0 +1,4 @@
+.petlocate-map { background: #e5ebe5; }
+.petlocate-map .map-street-tiles { filter: saturate(.65) contrast(.96); }
+.petlocate-map .leaflet-gl-layer { position: absolute; inset: 0 auto auto 0; pointer-events: none; }
+.petlocate-map .maplibregl-canvas { max-width: none; }

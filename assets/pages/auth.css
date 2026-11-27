@@ -1,0 +1,5 @@
+@import url('../ingresar.css');
+.auth-card { max-width:540px; margin:0 auto 3rem; }
+.auth-card-register { max-width:560px; }
+.auth-spaced-field { margin-top:1rem; }
+.auth-submit { width:100%; margin-top:1rem; }

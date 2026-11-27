@@ -1,0 +1,9 @@
+Options -Indexes
+
+# Bloquea archivos de configuración, documentación y metadatos del proyecto.
+<FilesMatch "^(README\.md|php-lint\.txt|requirements\.txt|config\.php|.*\.bat)$">
+  Require all denied
+</FilesMatch>
+<FilesMatch "^\.">
+  Require all denied
+</FilesMatch>

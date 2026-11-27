@@ -1,0 +1,145 @@
+.refined-page .account-page {
+  max-width: 74rem;
+}
+
+.account-shortcuts {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 12rem), 1fr));
+  gap: .625rem;
+  margin-block: 0 clamp(1.125rem, 3vw, 2rem);
+}
+
+.account-shortcut {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: .5rem;
+  min-height: 56px;
+  padding: .625rem .875rem;
+  border: 1px solid #dde0e6;
+  border-radius: 12px;
+  background: #fff;
+  color: #292c33;
+  font-size: .875rem;
+  font-weight: 700;
+  line-height: 1.35;
+  text-decoration: none;
+}
+
+.account-shortcut-arrow {
+  flex: none;
+  font-size: 1rem;
+}
+
+.account-shortcut:hover {
+  border-color: #a5173b;
+  color: #a5173b;
+}
+
+.account-shortcut-primary {
+  border-color: #181b20;
+  background: #181b20;
+  color: #fff;
+}
+
+.account-shortcut-primary:hover {
+  border-color: #a5173b;
+  background: #a5173b;
+  color: #fff;
+}
+
+.account-shortcut:focus-visible {
+  outline: 2px solid #a5173b;
+  outline-offset: 3px;
+}
+
+.account-forms {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  align-items: start;
+  gap: clamp(.875rem, 2vw, 1.5rem);
+}
+
+.refined-page .account-form {
+  display: grid;
+  gap: 1.125rem;
+  padding: clamp(1rem, 2.5vw, 1.75rem);
+}
+
+.account-form h2 {
+  font-size: clamp(1.125rem, 2vw, 1.35rem);
+}
+
+.account-form .field {
+  min-width: 0;
+}
+
+.account-form .field small {
+  color: #5f626b;
+  font-size: .8125rem;
+}
+
+.account-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: .75rem;
+  margin-top: .25rem;
+}
+
+#cambiar-contrasena, #cuenta-google {
+  scroll-margin-top: 6rem;
+}
+
+.account-form .alert {
+  margin: 0;
+}
+
+.account-google-form {
+  display: grid;
+  gap: .75rem;
+}
+
+@media (min-width: 760px) {
+  .account-forms:has(> :nth-child(2)) {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .account-profile:only-child {
+    max-width: 36rem;
+  }
+
+  #cuenta-google:nth-child(3) {
+    grid-column: 2;
+  }
+
+  .account-forms:has(> :nth-child(3)) .account-profile {
+    grid-row: span 2;
+  }
+}
+
+@media (min-width: 1120px) {
+  .account-forms:has(> :nth-child(3)) {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+
+  .account-forms:has(> :nth-child(3)) .account-profile,
+  #cuenta-google:nth-child(3) {
+    grid-area: auto;
+  }
+}
+
+@media (max-width: 560px) {
+  .account-shortcuts:has(> :nth-child(2)) {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .account-shortcut {
+    padding-inline: .625rem;
+    font-size: .8125rem;
+    overflow-wrap: anywhere;
+  }
+
+  .account-actions {
+    display: grid;
+  }
+}

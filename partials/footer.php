@@ -1,0 +1,50 @@
+<link rel="stylesheet" href="<?= h(url('assets/footer.css?v=20261123-tupoint-verde')) ?>">
+<footer class="site-footer" id="footer">
+    <div class="site-footer-inner">
+        <div class="site-footer-main">
+            <div class="site-footer-intro">
+                <a class="site-footer-identity" href="<?= h(url('index.php')) ?>">PetLocate</a>
+                <img class="site-footer-illustration" src="<?= h(url('assets/footer-petlocate.webp')) ?>" alt="" width="640" height="427" loading="lazy" decoding="async">
+                <p>Ayudamos a las mascotas a volver con sus familias, en colaboración con Tupoint.</p>
+                <span class="site-footer-place">Cusco, Perú</span>
+                <img class="site-footer-partner" src="<?= h(url('assets/tupoint-logo.png?v=2')) ?>" alt="Tupoint" width="521" height="478" loading="lazy" decoding="async">
+            </div>
+
+            <div class="site-footer-resources">
+                <nav class="site-footer-nav" aria-label="Enlaces del pie de página">
+                    <div>
+                        <h2>Explora</h2>
+                        <ul>
+                            <li><a href="<?= h(url('mapa.php')) ?>">Mapa de reportes</a></li>
+                            <li><a href="<?= h(url('buscar.php')) ?>">Buscar por foto</a></li>
+                            <li><a href="<?= h(url('adopciones.php')) ?>">Mascotas en adopción</a></li>
+                            <li><a href="<?= h(url('reportar.php?tipo=perdida')) ?>">Reportar pérdida</a></li>
+                            <li><a href="<?= h(url('reportar.php?tipo=encontrada')) ?>">Reportar hallazgo</a></li>
+                        </ul>
+                    </div>
+                    <div>
+                        <h2>Tu cuenta</h2>
+                        <ul>
+                            <li><a href="<?= h(url('mis-reportes.php')) ?>">Mis reportes</a></li>
+                            <li><a href="<?= h(url('mi-cuenta.php')) ?>">Mi cuenta</a></li>
+                            <li><a href="<?= h(url('privacidad.php')) ?>">Privacidad y seguridad</a></li>
+                        </ul>
+                        <div class="site-footer-store">
+                            <img src="<?= h(url('assets/google-play.ico')) ?>" alt="" width="32" height="32" loading="lazy">
+                            <span>
+                                <strong>Google Play</strong>
+                                <small>Próximamente</small>
+                            </span>
+                        </div>
+                    </div>
+                </nav>
+                <img class="site-footer-paw-trail" src="<?= h(url('assets/footer-paw-trail.webp')) ?>" alt="" width="1024" height="572" loading="lazy" decoding="async">
+            </div>
+        </div>
+
+        <div class="site-footer-meta">
+            <small class="site-footer-credits">© <?= date('Y') ?> PetLocate · Desarrollado por <strong>Juan Raphael Girondas Quipo</strong> y <strong>Joseph Uriel Alvarez Pillco</strong></small>
+            <a class="site-footer-top" href="#top">Volver arriba <span aria-hidden="true">↑</span></a>
+        </div>
+    </div>
+</footer>

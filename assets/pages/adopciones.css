@@ -1,0 +1,47 @@
+.adoption-heading, .adoption-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: .75rem;
+}
+
+.adoption-heading { justify-content: space-between; }
+.home-hero-links { display: flex; flex-wrap: wrap; align-items: center; column-gap: 1.25rem; }
+.adoption-home { padding-block: clamp(2rem, 5vw, 4rem); border-top: 1px solid var(--line); scroll-margin-top: 5rem; }
+
+.adoption-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 15rem), 1fr));
+  gap: clamp(.75rem, 2vw, 1.5rem);
+}
+
+.adoption-home .adoption-grid { grid-template-columns: repeat(auto-fill, minmax(min(100%, 19rem), 1fr)); }
+
+.adoption-card {
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  border: 1px solid #e5e7ec;
+  border-radius: 16px;
+  background: #fff;
+}
+
+.adoption-card > img { width: 100%; height: auto; aspect-ratio: 3 / 2; object-fit: cover; }
+.adoption-card-body { display: flex; flex: 1; flex-direction: column; gap: .45rem; padding: clamp(.85rem, 2vw, 1.25rem); overflow-wrap: anywhere; }
+.adoption-card-body h3 { font-size: 1.25rem; line-height: 1.25; }
+.adoption-meta, .adoption-clinic { color: #51605a; font-size: .8125rem; font-weight: 650; }
+.adoption-description { color: #3f4944; font-size: .9rem; white-space: pre-line; }
+.adoption-clinic { margin-top: auto; padding-top: .35rem; }
+.adoption-card-body .ui-button { align-self: flex-start; min-height: 44px; }
+.adoption-empty { padding: 1rem; border: 1px dashed #dce3df; border-radius: 12px; color: #53605a; background: #f7faf8; }
+.adoption-pagination { margin-top: 1rem; }
+.adoption-panel { max-width: 860px; }
+.adoption-form { display: grid; gap: .9rem; margin-bottom: 1.5rem; }
+.adoption-form-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: .9rem; }
+.adoption-records { display: grid; gap: .75rem; margin-top: 1rem; }
+.adoption-record { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: .75rem; }
+.adoption-record > div { min-width: 0; overflow-wrap: anywhere; }
+.adoption-form input[type="file"] { max-width: 100%; min-width: 0; }
+.adoption-record form { display: flex; flex-wrap: wrap; align-items: center; gap: .5rem; }
+.adoption-record select { min-height: 44px; border: 1px solid var(--line); border-radius: 8px; padding: .35rem .55rem; font: inherit; }
