@@ -20,10 +20,13 @@ if (getenv('VERCEL') === '1') {
     'db_name' => getenv('FACEPAW_DB_NAME') ?: '',
     'db_user' => getenv('FACEPAW_DB_USER') ?: '',
     'db_pass' => (string) getenv('FACEPAW_DB_PASSWORD'),
+    'session_driver' => getenv('FACEPAW_SESSION_DRIVER') ?: 'files',
     'ai_url' => getenv('FACEPAW_AI_URL') ?: '',
     'ai_api_key' => getenv('FACEPAW_AI_API_KEY') ?: '',
     'google_credentials_file' => '',
-    'google_redirect_uri' => '',
+    'google_client_id' => (string) getenv('FACEPAW_GOOGLE_CLIENT_ID'),
+    'google_client_secret' => (string) getenv('FACEPAW_GOOGLE_CLIENT_SECRET'),
+    'google_redirect_uri' => (string) getenv('FACEPAW_GOOGLE_REDIRECT_URI'),
     'demo_mode' => false,
   ]);
 }
@@ -31,11 +34,33 @@ require_once __DIR__ . '/rutas.php';
 require_once __DIR__ . '/idioma.php';
 guardar_idioma_solicitado();
 redirigir_ruta_antigua();
-if (session_status() !== PHP_SESSION_ACTIVE) session_start();
+if (session_status() !== PHP_SESSION_ACTIVE) {
+  if (($config['session_driver'] ?? '') === 'pgsql') {
+    require_once __DIR__ . '/sesion-postgres.php';
+    try {
+      session_set_cookie_params(['path' => '/', 'secure' => true, 'httponly' => true, 'samesite' => 'Lax']);
+      ini_set('session.use_strict_mode', '1');
+      ini_set('session.gc_probability', '1');
+      ini_set('session.gc_divisor', '100');
+      session_set_save_handler(new SesionPostgres(db_conectar(), (int) ini_get('session.gc_maxlifetime')), true);
+      if (!session_start()) throw new RuntimeException('No se pudo iniciar la sesión.');
+    } catch (Exception $error) {
+      error_log('Error al iniciar sesión de FacePaw: ' . $error->getCode());
+      http_response_code(503);
+      exit('El acceso no está disponible en este momento.');
+    }
+  } else {
+    session_start();
+  }
+}
 
 function db(): PDO {
-  static $pdo = null; global $config;
-  if ($pdo) return $pdo;
+  static $pdo = null;
+  return $pdo ??= db_conectar();
+}
+
+function db_conectar(): PDO {
+  global $config;
   $postgres = ($config['db_driver'] ?? 'mysql') === 'pgsql';
   $puerto = $config['db_port'] ?? '';
   $dsn = ($postgres ? 'pgsql' : 'mysql') . ':host=' . $config['db_host'] . ';dbname=' . $config['db_name'];
@@ -53,7 +78,7 @@ function db(): PDO {
     PDO::ATTR_EMULATE_PREPARES => false,
   ]);
   if ($postgres) $conexion->exec('SET search_path TO facepaw, extensions, public');
-  return $pdo = $conexion;
+  return $conexion;
 }
 
 function db_postgres(PDO $pdo): bool {

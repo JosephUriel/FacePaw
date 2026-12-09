@@ -60,6 +60,8 @@ En **Panel administrador → Campañas**, registra la entidad organizadora, los 
 
 Desde otro dispositivo en la misma red, abre FacePaw con la IP de la PC de XAMPP y mantén `base_url` como ruta (`/tupoint-mascotas`). Para una prueba por Wi‑Fi, usa una cuenta de FacePaw con correo y contraseña. Google requiere que la dirección desde la que se abre FacePaw coincida con la del retorno registrado. Para usar Google desde varios dispositivos, configura un dominio HTTPS accesible desde ellos y registra su URL de retorno.
 
+En Vercel, define `FACEPAW_GOOGLE_CLIENT_ID`, `FACEPAW_GOOGLE_CLIENT_SECRET` y `FACEPAW_GOOGLE_REDIRECT_URI`. El último valor debe coincidir con el retorno autorizado en Google y el dominio público. Antes de activar `FACEPAW_SESSION_DRIVER=pgsql`, aplica `database/migrate-sesiones-postgres.sql` en Supabase. El rol del Session pooler que usa Vercel necesita permisos de lectura y escritura y una política RLS para `facepaw.sesiones_web`. El retorno de Google y el resto de la web comparten esa sesión.
+
 ## Activar análisis Python
 
 En Windows, instala Python 3.10–3.12 y ejecuta `ia-service/instalar-ia.bat` una vez. El instalador crea un entorno virtual dentro de `ia-service/.venv` y descarga PyTorch, Transformers y CLIP. Luego inicia `ia-service/iniciar-ia.bat` y déjalo abierto mientras uses la aplicación. La primera carga descarga el modelo CLIP y puede tardar; requiere conexión a internet y varios GB libres.

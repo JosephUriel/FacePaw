@@ -96,7 +96,8 @@ try {
             google_login_error('Elige en Google el mismo correo de tu cuenta FacePaw y vuelve a intentarlo.', $destination, true);
         }
 
-        $update = $pdo->prepare('UPDATE usuarios SET google_subject = ? WHERE id = ? AND activo = 1 AND google_subject IS NULL AND correo = ? AND BINARY password_hash = ?');
+        $hash = db_postgres($pdo) ? 'password_hash' : 'BINARY password_hash';
+        $update = $pdo->prepare("UPDATE usuarios SET google_subject = ? WHERE id = ? AND activo = 1 AND google_subject IS NULL AND correo = ? AND $hash = ?");
         $update->execute([$identity['subject'], $flow['account_id'], $account['correo'], $account['password_hash']]);
         if ($update->rowCount() !== 1) {
             google_login_error('Tu cuenta cambió durante la vinculación. Inténtalo de nuevo.', $destination, true);

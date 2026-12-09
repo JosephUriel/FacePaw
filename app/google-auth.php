@@ -6,7 +6,7 @@ function google_oauth_settings(): ?array
 
     $file = $config['google_credentials_file'] ?? '';
     $redirect = $config['google_redirect_uri'] ?? '';
-    if (!function_exists('curl_init') || !$file || !is_file($file) || !is_readable($file) || !$redirect) {
+    if (!function_exists('curl_init') || !$redirect) {
         return null;
     }
 
@@ -18,8 +18,11 @@ function google_oauth_settings(): ?array
         return null;
     }
 
-    $json = file_get_contents($file);
-    $web = $json === false ? null : (json_decode($json, true)['web'] ?? null);
+    $web = ['client_id' => $config['google_client_id'] ?? '', 'client_secret' => $config['google_client_secret'] ?? ''];
+    if ($web['client_id'] === '' && $web['client_secret'] === '' && $file && is_readable($file)) {
+        $json = file_get_contents($file);
+        $web = $json === false ? null : (json_decode($json, true)['web'] ?? null);
+    }
     if (!is_string($web['client_id'] ?? null) || $web['client_id'] === ''
         || !is_string($web['client_secret'] ?? null) || $web['client_secret'] === '') {
         return null;
@@ -31,7 +34,8 @@ function google_oauth_settings(): ?array
 function google_oauth_web_origin_matches(string $redirect): bool
 {
     $https = $_SERVER['HTTPS'] ?? '';
-    $scheme = $https !== '' && strtolower($https) !== 'off' ? 'https' : 'http';
+    $scheme = ($https !== '' && strtolower($https) !== 'off')
+        || (getenv('VERCEL') === '1' && ($_SERVER['HTTP_X_FORWARDED_PROTO'] ?? '') === 'https') ? 'https' : 'http';
     $defaultPort = $scheme === 'https' ? 443 : 80;
     $request = parse_url($scheme . '://' . ($_SERVER['HTTP_HOST'] ?? ''));
     $callback = parse_url($redirect);
