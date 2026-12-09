@@ -26,6 +26,14 @@ Las páginas y recursos que antes estaban dentro de `public/` ahora están en la
 3. Asegúrate de que `uploads/mascotas` permita escritura por PHP. Los archivos aceptados se validan por tipo y tamaño.
 4. Para XAMPP, la URL inicial es `http://localhost/tupoint-mascotas/`. Ajusta `base_url` si la aplicación usa otra ruta.
 
+## Vista previa en Vercel
+
+Importa el repositorio con el preset `Other` y la raíz del repositorio como `Root Directory`. Usa los comandos del archivo `vercel.json`. `.vercelignore` excluye `ia-service/` de la compilación de la web y GitHub conserva el código de ambos servicios.
+
+La portada puede mostrarse sin una base de datos. Para conectar una base MySQL externa, configura `FACEPAW_DB_HOST`, `FACEPAW_DB_NAME`, `FACEPAW_DB_USER` y `FACEPAW_DB_PASSWORD` en Vercel. Puedes fijar la URL pública con `FACEPAW_PUBLIC_URL`. Antes de usar esta vista previa en producción quedan por configurar las sesiones persistentes, el almacenamiento de fotos y, si se habilita, el acceso con Google.
+
+Cuando FastAPI esté desplegado por separado, configura `FACEPAW_AI_URL` y `FACEPAW_AI_API_KEY` en Vercel. Consulta la sección de análisis Python para configurar el servicio.
+
 ## Adopciones
 
 1. Para una base existente, ejecuta `database/migrate-adopciones.sql` en la base de FacePaw. Las instalaciones nuevas ya incluyen esas tablas.

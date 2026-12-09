@@ -8,6 +8,23 @@ if ($configPath === '') {
 }
 if ($configPath === '' || !is_file($configPath)) $configPath = __DIR__ . '/config.example.php';
 $config = require $configPath;
+if (getenv('VERCEL') === '1') {
+  ini_set('display_errors', '0');
+  session_save_path(sys_get_temp_dir());
+  $config = array_replace($config, [
+    'base_url' => '',
+    'public_base_url' => getenv('FACEPAW_PUBLIC_URL') ?: '',
+    'db_host' => getenv('FACEPAW_DB_HOST') ?: 'localhost',
+    'db_name' => getenv('FACEPAW_DB_NAME') ?: '',
+    'db_user' => getenv('FACEPAW_DB_USER') ?: '',
+    'db_pass' => (string) getenv('FACEPAW_DB_PASSWORD'),
+    'ai_url' => getenv('FACEPAW_AI_URL') ?: '',
+    'ai_api_key' => getenv('FACEPAW_AI_API_KEY') ?: '',
+    'google_credentials_file' => '',
+    'google_redirect_uri' => '',
+    'demo_mode' => false,
+  ]);
+}
 require_once __DIR__ . '/rutas.php';
 require_once __DIR__ . '/idioma.php';
 guardar_idioma_solicitado();

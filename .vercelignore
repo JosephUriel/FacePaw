@@ -1,0 +1,15 @@
+/ia-service/
+/database/
+/deployment/
+/uploads/
+/work/
+/config.php
+/config.local.php
+.env*
+*google-client*.json
+*service-account*.json
+client_secret*.json
+*.pem
+*.key
+*.pfx
+*.p12
