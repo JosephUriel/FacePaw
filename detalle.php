@@ -53,16 +53,16 @@ if ($r) {
 }
 ?>
 <!doctype html>
-<html lang="es">
+<html lang="<?= h(idioma()) ?>">
 <head>
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1<?= $adminPreview ? ', viewport-fit=cover' : '' ?>">
-    <title><?= $r ? h($nombre . ' · ' . $tipo) : 'Reporte no encontrado' ?> · PetLocate</title>
+    <title><?= $r ? h($nombre . ' · ' . $tipo) : h(tr('Reporte no encontrado')) ?> · FacePaw</title>
     <link rel="stylesheet" href="<?= h(url('assets/app.css?v=20261106-black')) ?>">
     <link rel="stylesheet" href="<?= h(url('assets/pages/detalle.css?v=20261125-ficha')) ?>">
     <?php if ($adminPreview): ?><link rel="stylesheet" href="<?= h(url('assets/pages/admin.css?v=6')) ?>"><?php endif; ?>
     <?php if ($r): ?>
-        <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
+        <?php include __DIR__ . '/partials/mapa-estilos.php'; ?>
     <?php endif; ?>
 </head>
 <body<?= $adminPreview ? ' class="admin-page"' : '' ?>>
@@ -77,17 +77,17 @@ if ($r) {
 <main class="<?= $adminPreview ? 'admin-main' : 'wrap' ?> detail-page">
     <?php if (!$r): ?>
         <div class="empty detail-empty">
-            <h1>Reporte no encontrado</h1>
+            <h1><?= h(tr('Reporte no encontrado')) ?></h1>
             <p>Puede haber sido retirado o el enlace no es correcto.</p>
-            <a class="btn" href="<?= h(url($adminPreview ? $backUrl : 'index.php')) ?>"><?= $adminPreview ? 'Volver a Mascotas' : 'Volver al inicio' ?></a>
+            <a class="btn" href="<?= h(url($adminPreview ? $backUrl : 'index.php')) ?>"><?= $adminPreview ? 'Volver a Mascotas' : h(tr('Volver al inicio')) ?></a>
         </div>
     <?php else: ?>
         <a class="detail-back" href="<?= h(url($backUrl)) ?>">← Volver a los reportes</a>
         <section class="detail-hero detail-panel" aria-labelledby="detail-title">
             <header class="detail-intro">
                 <div class="detail-status">
-                    <span class="badge <?= $encontrada ? 'found' : '' ?>"><?= h($tipo) ?></span>
-                    <span class="detail-state"><?= h($estado) ?></span>
+                    <span class="badge <?= $encontrada ? 'found' : '' ?>"><?= h(tr($tipo)) ?></span>
+                    <span class="detail-state"><?= h(tr($estado)) ?></span>
                 </div>
                 <h1 id="detail-title"><?= h($nombre) ?></h1>
                 <p class="detail-reference">Reporte #<?= $id ?> · <?= h($r['direccion_referencia']) ?></p>
@@ -104,14 +104,14 @@ if ($r) {
 
                 <?php if ($r['estado'] === 'activo'): ?>
                     <div class="detail-share">
-                        <p class="detail-share-title">Comparte el reporte</p>
-                        <p>Envía el afiche por WhatsApp o imprímelo.</p>
+                        <p class="detail-share-title"><?= h(tr('Comparte el reporte')) ?></p>
+                        <p><?= h(tr('Envía el afiche por WhatsApp o imprímelo.')) ?></p>
                         <a class="btn detail-primary" href="<?= h(url('afiche.php?id=' . $id)) ?>">
-                            Ver afiche con QR <span aria-hidden="true">→</span>
+                            <?= h(tr('Ver afiche con QR')) ?> <span aria-hidden="true">→</span>
                         </a>
                     </div>
                 <?php endif; ?>
-                <a class="detail-contact-link" href="#contacto">Ver opciones de contacto <span aria-hidden="true">↓</span></a>
+                <a class="detail-contact-link" href="#contacto"><?= h(tr('Ver opciones de contacto')) ?> <span aria-hidden="true">↓</span></a>
             </header>
 
             <div class="detail-gallery">
@@ -126,7 +126,7 @@ if ($r) {
                     </div>
                 <?php endif; ?>
                 <?php if (count($photos) > 1): ?>
-                    <div class="detail-thumbs" aria-label="Más fotos de la mascota">
+                    <div class="detail-thumbs" aria-label="<?= h(tr('Más fotos de la mascota')) ?>">
                         <?php foreach (array_slice($photos, 1) as $indice => $foto): ?>
                             <a href="<?= h(url($foto['archivo'])) ?>" target="_blank" rel="noopener">
                                 <img src="<?= h(url($foto['archivo'])) ?>" alt="Abrir foto <?= $indice + 2 ?> de la mascota" loading="lazy">
@@ -139,47 +139,48 @@ if ($r) {
 
         <div class="detail-content">
             <section class="detail-panel detail-info" aria-labelledby="detail-info-title">
-                <h2 id="detail-info-title">Características</h2>
+                <h2 id="detail-info-title"><?= h(tr('Características')) ?></h2>
                 <dl class="detail-features">
                     <?php foreach ($caracteristicas as $etiqueta => $valor): ?>
-                        <div><dt><?= h($etiqueta) ?></dt><dd><?= h($valor) ?></dd></div>
+                        <div><dt><?= h(tr($etiqueta)) ?></dt><dd><?= h($valor) ?></dd></div>
                     <?php endforeach; ?>
                 </dl>
                 <?php if (trim((string) $r['descripcion']) !== ''): ?>
-                    <h3>Descripción</h3>
+                    <h3><?= h(tr('Descripción')) ?></h3>
                     <p class="detail-description"><?= nl2br(h($r['descripcion'])) ?></p>
                 <?php endif; ?>
                 <div class="detail-location">
-                    <h2>Ubicación reportada</h2>
+                    <h2><?= h(tr('Ubicación reportada')) ?></h2>
                     <p><?= h($r['direccion_referencia']) ?></p>
-                    <div id="detail-map" class="map" aria-label="Mapa de la ubicación reportada" hidden></div>
+                    <div id="detail-map" class="map petlocate-map" role="region" aria-label="<?= h(tr('Mapa de la ubicación reportada')) ?>" hidden></div>
+                    <p id="map-library-status" role="status" hidden><?= h(tr('No se pudo cargar el mapa. Intenta recargar la página.')) ?></p>
                 </div>
             </section>
 
             <aside class="detail-panel detail-contact" id="contacto">
-                <h2>Contacto protegido</h2>
+                <h2><?= h(tr('Contacto protegido')) ?></h2>
                 <?php if ($mostrarContacto && $usuario): ?>
                     <dl class="detail-contact-data">
-                        <div><dt>Nombre</dt><dd><?= h($r['contacto_nombre'] ?: 'Persona de contacto') ?></dd></div>
-                        <div><dt>Teléfono</dt><dd><?= h($r['contacto_telefono']) ?></dd></div>
-                        <div><dt>Correo</dt><dd><?= h($r['contacto_correo']) ?></dd></div>
+                        <div><dt><?= h(tr('Nombre')) ?></dt><dd><?= h($r['contacto_nombre'] ?: 'Persona de contacto') ?></dd></div>
+                        <div><dt><?= h(tr('Teléfono')) ?></dt><dd><?= h($r['contacto_telefono']) ?></dd></div>
+                        <div><dt><?= h(tr('Correo')) ?></dt><dd><?= h($r['contacto_correo']) ?></dd></div>
                     </dl>
                     <?php
                     $phone = preg_replace('/\D/', '', $r['contacto_telefono'] ?? '');
-                    $msg = rawurlencode('Hola, vi tu reporte de ' . ($r['nombre'] ?: 'una mascota') . ' en PetLocate. Quisiera ayudar.');
+                    $msg = rawurlencode('Hola, vi tu reporte de ' . ($r['nombre'] ?: 'una mascota') . ' en FacePaw. Quisiera ayudar.');
                     ?>
-                    <a class="btn detail-secondary" target="_blank" rel="noopener" href="https://wa.me/<?= h($phone) ?>?text=<?= $msg ?>">Abrir WhatsApp</a>
+                    <a class="btn detail-secondary" target="_blank" rel="noopener" href="https://wa.me/<?= h($phone) ?>?text=<?= $msg ?>"><?= h(tr('Abrir WhatsApp')) ?></a>
                 <?php elseif ($mostrarContacto): ?>
-                    <p>Inicia sesión para ver la información de contacto.</p>
-                    <a class="btn detail-secondary" href="<?= h(url('ingresar.php')) ?>">Ingresar</a>
+                    <p><?= h(tr('Inicia sesión para ver la información de contacto.')) ?></p>
+                    <a class="btn detail-secondary" href="<?= h(url('ingresar.php')) ?>"><?= h(tr('Ingresar')) ?></a>
                 <?php else: ?>
-                    <p>Los datos de contacto están disponibles para quienes hayan iniciado sesión.</p>
-                    <a class="btn detail-secondary" href="<?= h(url('detalle.php?id=' . $id . ($adminPreview ? '&vista=admin' : '') . '&contactar=1#contacto')) ?>">Ver datos de contacto</a>
+                    <p><?= h(tr('Los datos de contacto están disponibles para quienes hayan iniciado sesión.')) ?></p>
+                    <a class="btn detail-secondary" href="<?= h(url('detalle.php?id=' . $id . ($adminPreview ? '&vista=admin' : '') . '&contactar=1#contacto')) ?>"><?= h(tr('Ver datos de contacto')) ?></a>
                 <?php endif; ?>
 
                 <hr class="detail-divider">
-                <p class="detail-safety">El parecido visual no confirma identidad. Coordina en un lugar público y evita enviar dinero o códigos de verificación.</p>
-                <a class="detail-report" href="<?= h(url('denunciar.php?id=' . $id)) ?>">Reportar publicación sospechosa</a>
+                <p class="detail-safety"><?= h(tr('El parecido visual no confirma identidad. Coordina en un lugar público y evita enviar dinero o códigos de verificación.')) ?></p>
+                <a class="detail-report" href="<?= h(url('denunciar.php?id=' . $id)) ?>"><?= h(tr('Reportar publicación sospechosa')) ?></a>
             </aside>
         </div>
     <?php endif; ?>
@@ -192,17 +193,14 @@ if ($r) {
 <?php endif; ?>
 
 <?php if ($r): ?>
-<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+<?php include __DIR__ . '/partials/mapa-scripts.php'; ?>
 <script>
 if (window.L) {
     const mapa = document.getElementById('detail-map');
     const ubicacion = <?= json_encode([(float) $r['latitud'], (float) $r['longitud']]) ?>;
     mapa.hidden = false;
     const m = L.map(mapa, { scrollWheelZoom: false }).setView(ubicacion, 15);
-    L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
-        maxZoom: 19,
-        attribution: '&copy; OpenStreetMap'
-    }).addTo(m);
+    configurePetLocateMap(m);
     const nombre = document.createElement('span');
     nombre.textContent = <?= json_encode($nombre, JSON_HEX_TAG | JSON_INVALID_UTF8_SUBSTITUTE) ?>;
     L.marker(ubicacion).addTo(m).bindPopup(nombre);

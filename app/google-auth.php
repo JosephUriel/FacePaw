@@ -28,6 +28,23 @@ function google_oauth_settings(): ?array
     return ['client_id' => $web['client_id'], 'client_secret' => $web['client_secret'], 'redirect_uri' => $redirect];
 }
 
+function google_oauth_web_origin_matches(string $redirect): bool
+{
+    $https = $_SERVER['HTTPS'] ?? '';
+    $scheme = $https !== '' && strtolower($https) !== 'off' ? 'https' : 'http';
+    $defaultPort = $scheme === 'https' ? 443 : 80;
+    $request = parse_url($scheme . '://' . ($_SERVER['HTTP_HOST'] ?? ''));
+    $callback = parse_url($redirect);
+
+    // The browser must return to the same origin to recover the OAuth session.
+    return isset($request['host'], $callback['host'])
+        && !isset($request['user']) && !isset($request['pass'])
+        && !isset($request['path']) && !isset($request['query']) && !isset($request['fragment'])
+        && ($callback['scheme'] ?? '') === $scheme
+        && strcasecmp($request['host'], $callback['host']) === 0
+        && ($request['port'] ?? $defaultPort) === ($callback['port'] ?? $defaultPort);
+}
+
 function google_oauth_base64url(string $value): string
 {
     return rtrim(strtr(base64_encode($value), '+/', '-_'), '=');

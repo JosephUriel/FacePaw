@@ -1,6 +1,6 @@
 document.addEventListener('DOMContentLoaded', () => {
     const buttons = document.querySelectorAll('.home-filter-tabs button');
-    const cards = document.querySelectorAll('.home-pet-card');
+    const cards = document.querySelectorAll('.home-report-card');
     const search = document.getElementById('home-search');
     const empty = document.getElementById('home-no-results');
     let species = 'todos';

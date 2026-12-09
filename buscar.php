@@ -1,144 +1,130 @@
 <?php
 require_once __DIR__ . '/app/bootstrap.php';
+require_once __DIR__ . '/app/busqueda-visual.php';
 
 $matches = [];
-$message = 'Sube una foto para iniciar una búsqueda visual.';
+$message = '';
+$hasSearched = $_SERVER['REQUEST_METHOD'] === 'POST';
 $fotoUrl = '';
+$detectedSpecies = '';
 
-if ($_SERVER['REQUEST_METHOD'] === 'POST') {
+if ($hasSearched) {
     if (empty($_FILES['foto']) || !valid_image($_FILES['foto'])) {
         $message = 'Selecciona una imagen válida de máximo 8 MB.';
     } else {
         try {
             $fotoUrl = store_image($_FILES['foto']);
             $queryPath = local_upload_path($fotoUrl);
-            $queryEmbedding = $queryPath ? ai_embedding_from_file($queryPath) : null;
+            if (!$queryPath) throw new RuntimeException('No se encontró la foto de búsqueda.');
+            $visual = ai_visual_data_from_file($queryPath, true, true);
+            $result = buscar_con_datos_visuales(db(), $queryPath, $visual, '');
+            $detectedSpecies = $result['especie_detectada'];
+            $matches = $result['coincidencias'];
 
-            $sql = "SELECT r.*, f.archivo, f.embedding
-                    FROM reportes r
-                    LEFT JOIN fotos f ON f.id = (
-                        SELECT f2.id FROM fotos f2 WHERE f2.reporte_id = r.id ORDER BY f2.id LIMIT 1
-                    )
-                    WHERE r.estado = 'activo'
-                    ORDER BY r.creado_en DESC
-                    LIMIT 50";
-            $all = db()->query($sql)->fetchAll();
-
-            foreach ($all as $r) {
-                $score = null;
-                $stored = json_decode((string) ($r['embedding'] ?? ''), true);
-
-                if ($queryEmbedding && is_array($stored) && count($stored) === 512) {
-                    $score = cosine_similarity($queryEmbedding, $stored);
-                }
-
-                if ($score === null && $queryPath && !empty($r['archivo'])) {
-                    $reportPath = local_upload_path($r['archivo']);
-                    if ($reportPath) {
-                        $score = local_visual_similarity($queryPath, $reportPath);
-                    }
-                }
-
-                if ($score !== null) {
-                    $r['similitud'] = $score;
-                    $r['metodo'] = $queryEmbedding && is_array($stored) && count($stored) === 512 ? 'IA visual' : 'comparación local';
-                    $matches[] = $r;
-                }
+            if ($matches) {
+                $message = 'Confirma el parecido comparando las fotos y revisando el reporte.';
+            } elseif ($visual === null) {
+                $message = 'No encontramos esa misma foto en los reportes activos. La comparación por IA no está disponible en este momento.';
+            } else {
+                $message = 'No encontramos reportes con suficiente parecido. Prueba con otra foto clara de la mascota.';
             }
 
-            usort($matches, fn($a, $b) => $b['similitud'] <=> $a['similitud']);
-            $matches = array_slice($matches, 0, 10);
-
-            $message = $matches
-                ? 'Búsqueda completada. La comparación puede ser por IA o una aproximación local basada en color; confirma cada resultado manualmente.'
-                : 'No se encontraron fotos comparables. Publica reportes con foto o activa la extensión GD/servicio de IA.';
-
         } catch (Throwable $e) {
-            $message = 'No se pudo consultar la base de datos. Revisa config.php y el script SQL.';
+            error_log($e->getMessage());
+            $message = 'No se pudo completar la búsqueda. Inténtalo de nuevo.';
         }
     }
 }
 ?>
 <!doctype html>
-<html lang="es">
+<html lang="<?= h(idioma()) ?>">
 <head>
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
-    <title>Buscar por foto · PetLocate</title>
+    <title><?= h(tr('Buscar por foto · FacePaw')) ?></title>
     <link rel="stylesheet" href="<?= h(url('assets/app.css?v=20261106-black')) ?>">
-    <link rel="stylesheet" href="<?= h(url('assets/pages/forms.css')) ?>">
-    <link rel="stylesheet" href="<?= h(url('assets/pages/buscar.css')) ?>">
-    <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
+    <link rel="stylesheet" href="<?= h(url('assets/pages/forms.css?v=20261129-picker')) ?>">
+    <script src="<?= h(url('assets/photo-picker.js?v=20261207-idiomas')) ?>" defer></script>
+    <link rel="stylesheet" href="<?= h(url('assets/pages/buscar.css?v=20261129-picker')) ?>">
+    <script src="<?= h(url('assets/pages/buscar.js?v=20261207-idiomas')) ?>" defer></script>
 </head>
 <body class="refined-page">
 
 <?php include __DIR__ . '/partials/nav.php'; ?>
 
-<main class="wrap">
-    <div class="page-title search-page-title">
-        <div class="search-title-icon" aria-hidden="true">📸</div>
-        <div>
-            <span class="eyebrow">BÚSQUEDA VISUAL</span>
-            <h1>Una foto, una nueva pista.</h1>
-            <p class="sub">Una foto puede ayudar a reunir a una mascota con su familia.</p>
-        </div>
-    </div>
-
-    <div class="visual-search-layout">
-    <div class="panel photo-search-panel">
-        <div class="search-panel-heading"><span class="search-step-dot">01</span><div><strong>Sube una foto</strong><small>Elige una imagen donde se vea bien la mascota.</small></div></div>
-        <form method="post" enctype="multipart/form-data" class="searchbox" id="visual-search-form">
-            <label class="photo-search-drop" for="foto">
-                <span class="photo-search-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><rect x="3" y="5" width="18" height="15" rx="3"/><path d="m8 5 2-3h4l2 3"/><circle cx="12" cy="12.5" r="3.5"/></svg></span>
-                <span class="photo-search-copy"><strong id="photo-drop-title">Su foto puede ser el comienzo</strong><small>JPG, PNG o WEBP · máximo 8 MB</small><small id="foto-name">También puedes tomar una foto desde tu teléfono.</small></span>
-                <span class="photo-picker-action" id="photo-picker-label">Elegir de mi galería <span aria-hidden="true">↗</span></span>
-                <input class="visually-hidden-file" type="file" name="foto" id="foto" accept="image/jpeg,image/png,image/webp" required>
-            </label>
-            <button type="submit" class="photo-search-submit">Buscar coincidencias <span aria-hidden="true">→</span></button>
-        </form>
-
-        <img id="search-preview" class="preview search-preview <?= $fotoUrl ? '' : 'hide' ?>" <?= $fotoUrl ? 'src="' . h(url($fotoUrl)) . '"' : '' ?> alt="Vista previa de la foto de búsqueda">
-
-        <p class="notice photo-search-notice">El parecido es una ayuda; la confirmación final la hace una persona.</p>
-        <p class="sub" role="status" aria-live="polite"><?= h($message) ?></p>
-    </div>
-
-    <aside class="search-tips"><span class="search-tips-label">UNA BUENA FOTO AYUDA</span><h2>Que se vea tal como es.</h2><p>Una imagen clara nos ayuda a comparar sus características.</p><ul><li><span>01</span> Elige una foto con buena luz.</li><li><span>02</span> Procura que se vea su cuerpo y rostro.</li><li><span>03</span> Evita filtros y fotos con varias mascotas.</li></ul><div class="search-tip-note">No necesitas una foto perfecta. Cada pista cuenta.</div></aside>
-    </div>
+<main class="wrap visual-search">
     <?php if ($matches): ?>
-        <section class="section">
-            <div class="section-head">
+        <section class="visual-results" aria-labelledby="resultado-busqueda">
+            <header class="visual-result-header">
+                <img class="visual-query-photo" src="<?= h(url($fotoUrl)) ?>" alt="<?= h(tr('Foto consultada')) ?>" width="76" height="76">
                 <div>
-                    <h2>Top <?= count($matches) ?> reportes parecidos</h2>
-                    <p class="sub">El porcentaje es una referencia visual aproximada; confirma cada coincidencia con sus detalles.</p>
+                    <h1 id="resultado-busqueda" tabindex="-1"><?= h(count($matches) === 1 ? tr('1 posible coincidencia') : sprintf(tr('%d posibles coincidencias'), count($matches))) ?></h1>
+                    <p><?= h(tr($message)) ?></p>
+                    <?php if ($detectedSpecies !== ''): ?><p class="visual-detected"><?= h(tr('Especie detectada:')) ?> <?= h(tr($detectedSpecies)) ?></p><?php endif; ?>
                 </div>
-            </div>
+                <a class="visual-button visual-button-secondary" href="<?= h(url('buscar.php')) ?>"><?= h(tr('Buscar otra foto')) ?> <span aria-hidden="true">↗</span></a>
+            </header>
 
-            <div class="search-results pet-carousel" id="search-results" data-carousel tabindex="0" role="region" aria-label="Mascotas con parecido visual">
+            <div class="visual-result-grid">
                 <?php foreach ($matches as $r): ?>
-                    <article class="match">
-                        <img src="<?= h(url($r['archivo'] ?: 'assets/paw-placeholder.svg')) ?>" alt="Foto del reporte">
-                        <div>
-                            <strong><?= h($r['nombre'] ?: 'Mascota sin nombre') ?></strong>
-                            <div class="meta">
-                                <?= h($r['especie']) ?> · <?= h($r['color']) ?><br>
-                                📍 <?= h($r['direccion_referencia']) ?><br>
-                                <?= $r['tipo'] === 'perdida' ? 'Perdida' : 'Encontrada' ?> · <?= h($r['fecha_evento']) ?>
-                            </div>
-                            <a href="<?= h(url('detalle.php?id=' . (int) $r['id'])) ?>">Ver detalles</a>
+                    <?php
+                    $detailUrl = 'detalle.php?id=' . (int) $r['id'];
+                    $isLost = $r['tipo'] === 'perdida';
+                    $name = $r['nombre'] ?: tr('Mascota sin nombre');
+                    $similarity = $r['exacta'] ? 100 : max(0, min(99, (int) round($r['similitud'] * 100)));
+                    ?>
+                    <article class="visual-match">
+                        <div class="visual-match-media">
+                            <img src="<?= h(url($r['archivo'] ?: 'assets/paw-placeholder.svg')) ?>" alt="" decoding="async">
+                            <span class="visual-badge<?= $r['exacta'] ? ' visual-badge-exact' : '' ?>">
+                                <strong><?= $similarity ?>%</strong> <?= h(tr($r['exacta'] ? 'Misma foto' : 'de parecido visual')) ?>
+                            </span>
                         </div>
-                        <div class="match-action">
-                            <div class="similarity"><?= round($r['similitud'] * 100) ?>%</div>
-                            <small class="muted"><?= h($r['metodo']) ?></small><br>
-                            <a class="btn btn-small" href="<?= h(url('detalle.php?id=' . (int) $r['id'] . '&contactar=1')) ?>">
-                                <?= $r['tipo'] === 'perdida' ? 'Es mi mascota' : 'La encontré yo' ?>
-                            </a>
+                        <div class="visual-match-info">
+                            <p class="visual-match-status<?= $isLost ? ' visual-match-lost' : '' ?>"><?= h(tr($isLost ? 'Perdida' : 'Encontrada')) ?> <span>· <?= h($r['fecha_evento']) ?></span></p>
+                            <h2><?= h($name) ?></h2>
+                            <p><?= h(tr($r['especie'])) ?><?= !empty($r['color']) ? ' · ' . h(tr($r['color'])) : '' ?></p>
+                            <?php if (!empty($r['direccion_referencia'])): ?><p><?= h($r['direccion_referencia']) ?></p><?php endif; ?>
+                            <div class="visual-match-actions">
+                                <a class="visual-button visual-button-primary" href="<?= h(url($detailUrl)) ?>" aria-label="<?= h(tr('Ver reporte de')) ?> <?= h($name) ?>"><?= h(tr('Ver reporte')) ?> <span aria-hidden="true">→</span></a>
+                                <a class="visual-button visual-button-secondary" href="<?= h(url($detailUrl . '&contactar=1#contacto')) ?>" aria-label="<?= h(tr('Ver datos de contacto para')) ?> <?= h($name) ?>"><?= h(tr('Contacto')) ?></a>
+                            </div>
                         </div>
                     </article>
                 <?php endforeach; ?>
             </div>
-            <?php $carouselId = 'search-results'; include __DIR__ . '/partials/carousel-controls.php'; ?>
         </section>
+    <?php else: ?>
+        <header class="visual-intro">
+            <h1><?= h(tr('Buscar por foto')) ?></h1>
+            <p><?= h(tr('Elige una foto de la mascota para buscar coincidencias entre los reportes activos.')) ?></p>
+        </header>
+        <div class="visual-form-card">
+            <?php if ($hasSearched): ?>
+                <div class="visual-feedback" id="resultado-busqueda" tabindex="-1">
+                    <?php if ($fotoUrl): ?><img class="visual-query-photo" src="<?= h(url($fotoUrl)) ?>" alt="<?= h(tr('Foto consultada')) ?>" width="76" height="76"><?php endif; ?>
+                    <div>
+                        <h2><?= h(tr('Resultado de la búsqueda')) ?></h2>
+                        <p><?= h(tr($message)) ?></p>
+                        <?php if ($detectedSpecies !== ''): ?><p class="visual-detected"><?= h(tr('Especie detectada:')) ?> <?= h(tr($detectedSpecies)) ?></p><?php endif; ?>
+                    </div>
+                </div>
+            <?php endif; ?>
+
+            <form method="post" action="<?= h(url('buscar.php#resultado-busqueda')) ?>" enctype="multipart/form-data" id="photo-search-form" class="visual-form"
+                data-loading-label="<?= h(tr('Buscando coincidencias…')) ?>" data-loading-message="<?= h(tr('Estamos comparando la foto con los reportes activos.')) ?>">
+                <?php
+                $photoPicker = ['id' => 'search-photo', 'name' => 'foto', 'gif' => false];
+                include __DIR__ . '/partials/photo-picker.php';
+                ?>
+                <button type="submit" class="visual-button visual-button-primary"><span id="photo-search-submit-label"><?= h(tr('Buscar coincidencias')) ?></span> <span aria-hidden="true">→</span></button>
+            </form>
+            <p class="visual-form-status" id="photo-search-status" role="status"></p>
+            <details class="visual-tips">
+                <summary><?= h(tr('Consejos para elegir la foto')) ?></summary>
+                <p><?= h(tr('Busca una foto con buena luz donde se vean el rostro y el cuerpo de la mascota. Evita filtros y procura que salga sola.')) ?></p>
+            </details>
+        </div>
     <?php endif; ?>
 </main>
 

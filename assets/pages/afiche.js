@@ -5,7 +5,7 @@ const descargar = document.getElementById('afiche-descargar');
 const imprimir = document.getElementById('afiche-imprimir');
 const compartir = document.getElementById('afiche-compartir');
 const whatsapp = document.getElementById('afiche-whatsapp');
-const archivo = 'petlocate-reporte-' + datos.id + '.png';
+const archivo = 'facepaw-reporte-' + datos.id + '.png';
 const enlace = new URL(datos.enlace, location.origin);
 
 function cargarImagen(src) {
@@ -17,7 +17,7 @@ function cargarImagen(src) {
     });
 }
 
-function dibujarAfiche(foto, petLocate, tupoint) {
+function dibujarAfiche(foto, pin, tupoint) {
     const ctx = afiche.getContext('2d');
     const color = datos.tipo === 'perdida' ? '#af2037' : '#126851';
     const texto = '#142b43';
@@ -27,8 +27,16 @@ function dibujarAfiche(foto, petLocate, tupoint) {
     ctx.fillStyle = '#ffffff';
     ctx.fillRect(0, 0, ancho, alto);
 
-    // Recortes de los márgenes de los dos logos originales.
-    ctx.drawImage(petLocate, 308, 310, 792, 154, 290, 34, 310, 60);
+    ctx.textAlign = 'center';
+    ctx.fillStyle = '#081b32';
+    ctx.font = 'italic 900 65px system-ui, sans-serif';
+    const marcaX = 424;
+    const marcaAncho = Math.min(ctx.measureText('FacePaw').width, 280);
+    ctx.fillText('FacePaw', marcaX, 72, 280);
+    ctx.drawImage(pin, marcaX + marcaAncho / 2 + 10, 25, 33, 33);
+    ctx.fillStyle = '#176884';
+    ctx.font = '750 18px system-ui, sans-serif';
+    ctx.fillText('CONECTA | COMPARTE | AMA', 445, 100, 310);
     ctx.drawImage(tupoint, 52, 172, 408, 140, 659, 28, 210, 72);
     ctx.fillStyle = '#d8e2dc';
     ctx.fillRect(627, 35, 2, 58);
@@ -108,12 +116,12 @@ function dibujarAfiche(foto, petLocate, tupoint) {
 
 async function iniciarAfiche() {
     try {
-        const [foto, petLocate, tupoint] = await Promise.all([
+        const [foto, pin, tupoint] = await Promise.all([
             cargarImagen(datos.foto).catch(() => cargarImagen(datos.fallback)),
-            cargarImagen(datos.logoPetlocate),
+            cargarImagen(datos.logoPin),
             cargarImagen(datos.logoTupoint),
         ]);
-        dibujarAfiche(foto, petLocate, tupoint);
+        dibujarAfiche(foto, pin, tupoint);
         const png = await new Promise(resolve => afiche.toBlob(resolve, 'image/png'));
         if (!png) throw new Error('PNG no disponible');
 

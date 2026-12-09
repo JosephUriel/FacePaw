@@ -96,11 +96,11 @@ if ($adminSection === 'estadisticas') {
 }
 ?>
 <!doctype html>
-<html lang="es">
+<html lang="<?= h(idioma()) ?>">
 <head>
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-    <title><?= h($sectionTitles[$adminSection]) ?> · Administración · PetLocate</title>
+    <title><?= h($sectionTitles[$adminSection]) ?> · Administración · FacePaw</title>
     <link rel="stylesheet" href="<?= h(url('assets/app.css?v=20261106-black')) ?>">
     <link rel="stylesheet" href="<?= h(url('assets/pages/admin.css?v=6')) ?>">
     <?php if ($adminSection === 'estadisticas'): ?>
@@ -140,8 +140,8 @@ if ($adminSection === 'estadisticas') {
                         <label for="tipo-reporte">Tipo de reporte</label>
                         <select id="tipo-reporte" name="tipo">
                             <option value="">Todos los reportes</option>
-                            <option value="perdida"<?= $reportType === 'perdida' ? ' selected' : '' ?>>Mascotas perdidas</option>
-                            <option value="encontrada"<?= $reportType === 'encontrada' ? ' selected' : '' ?>>Mascotas encontradas</option>
+                            <option value="perdida"<?= $reportType === 'perdida' ? ' selected' : '' ?>><?= h(tr('Mascotas perdidas')) ?></option>
+                            <option value="encontrada"<?= $reportType === 'encontrada' ? ' selected' : '' ?>><?= h(tr('Mascotas encontradas')) ?></option>
                         </select>
                     </div>
                 <?php endif; ?>

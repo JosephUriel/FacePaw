@@ -2,7 +2,6 @@
 // Reutiliza las funciones de la web: ai_embedding_from_file(), cosine_similarity(), local_visual_similarity()
 require_once __DIR__ . '/../app/bootstrap.php';
 
-const UMBRAL_IA = 0.82;     // similitud con CLIP (embeddings)
 const UMBRAL_LOCAL = 0.88;  // similitud aproximada por colores (sin servicio de IA)
 
 function ruta_foto(?string $archivo): ?string {
@@ -11,7 +10,7 @@ function ruta_foto(?string $archivo): ?string {
   return is_file($ruta) ? $ruta : null;
 }
 
-function embedding_de(PDO $pdo, array $foto, bool $generar): ?array {
+function embedding_de(PDO $pdo, array $foto, bool $generar, string $especie = ''): ?array {
   if (!empty($foto['embedding'])) {
     $v = json_decode($foto['embedding'], true);
     if (is_array($v) && count($v) === 512) return $v;
@@ -19,11 +18,13 @@ function embedding_de(PDO $pdo, array $foto, bool $generar): ?array {
   if (!$generar) return null;
   $ruta = ruta_foto($foto['archivo'] ?? null);
   if (!$ruta) return null;
-  $v = ai_embedding_from_file($ruta);
+  $visual = ai_visual_data_from_file($ruta, false, in_array(strtolower(trim($especie)), ['perro', 'gato'], true));
+  $v = $visual['embedding'] ?? null;
   if ($v) {
     $pdo->prepare("UPDATE fotos SET embedding = ? WHERE id = ?")
         ->execute([json_encode($v), $foto['id']]);
   }
+  guardar_identidad_foto($pdo, (int) $foto['id'], $especie, $visual['identidad'] ?? null);
   return $v;
 }
 
@@ -39,7 +40,7 @@ function buscar_coincidencias(PDO $pdo, int $reporteId): int {
   $foto = $st->fetch();
   $rutaMia = $foto ? ruta_foto($foto['archivo']) : null;
   if (!$rutaMia) return 0;
-  $embMio = embedding_de($pdo, $foto, true);
+  $embMio = embedding_de($pdo, $foto, true, $r['especie']);
 
   $opuesto = $r['tipo'] === 'perdida' ? 'encontrada' : 'perdida';
   $st = $pdo->prepare("SELECT r.id, f.id AS foto_id, f.archivo, f.embedding
@@ -57,7 +58,7 @@ function buscar_coincidencias(PDO $pdo, int $reporteId): int {
     $embOtro = embedding_de($pdo, ['id' => $c['foto_id'], 'archivo' => $c['archivo'], 'embedding' => $c['embedding']], false);
     if ($embMio && $embOtro) {
       $sim = cosine_similarity($embMio, $embOtro);
-      $umbral = UMBRAL_IA;
+      $umbral = UMBRAL_SIMILITUD_CLIP;
     } else {
       $sim = local_visual_similarity($rutaMia, $rutaOtro);
       $umbral = UMBRAL_LOCAL;

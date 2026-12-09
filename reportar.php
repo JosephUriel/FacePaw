@@ -94,41 +94,12 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             ];
             $path = store_image($file);
             $archivosGuardados[] = $path;
-            $embedding = null;
-
-            $aiBase = rtrim($config['ai_url'] ?? '', '/');
-            if ($aiBase !== '' && function_exists('curl_init')) {
-                $absolute = rtrim($config['upload_dir'], '/') . '/' . basename($path);
-                $mime = @mime_content_type($absolute) ?: 'image/jpeg';
-                $ch = curl_init($aiBase . '/embedding');
-                $headers = [];
-
-                if (!empty($config['ai_api_key'])) {
-                    $headers[] = 'Authorization: Bearer ' . $config['ai_api_key'];
-                }
-
-                curl_setopt_array($ch, [
-                    CURLOPT_POST => true,
-                    CURLOPT_RETURNTRANSFER => true,
-                    CURLOPT_HTTPHEADER => $headers,
-                    CURLOPT_POSTFIELDS => ['file' => new CURLFile($absolute, $mime, 'foto.jpg')],
-                    CURLOPT_CONNECTTIMEOUT => 4,
-                    CURLOPT_TIMEOUT => 20
-                ]);
-
-                $raw = curl_exec($ch);
-                $status = (int) curl_getinfo($ch, CURLINFO_HTTP_CODE);
-                curl_close($ch);
-
-                if ($raw !== false && $status >= 200 && $status < 300) {
-                    $decoded = json_decode($raw, true);
-                    if (isset($decoded['embedding']) && is_array($decoded['embedding']) && count($decoded['embedding']) === 512) {
-                        $embedding = json_encode($decoded['embedding']);
-                    }
-                }
-            }
-
+            $ruta = local_upload_path($path);
+            $especie = (string) $attrs['especie'];
+            $visual = $ruta ? ai_visual_data_from_file($ruta, false, in_array(strtolower(trim($especie)), ['perro', 'gato'], true)) : null;
+            $embedding = isset($visual['embedding']) ? json_encode($visual['embedding']) : null;
             $pdo->prepare('INSERT INTO fotos(reporte_id, archivo, embedding) VALUES(?, ?, ?)')->execute([$id, $path, $embedding]);
+            guardar_identidad_foto($pdo, (int) $pdo->lastInsertId(), $especie, $visual['identidad'] ?? null);
         }
 
         avisar_zona_del_reporte($pdo, $id);
@@ -164,164 +135,166 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 }
 ?>
 <!doctype html>
-<html lang="es">
+<html lang="<?= h(idioma()) ?>">
 <head>
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
-    <title>Reportar mascota</title>
+    <title><?= h(tr('Reportar mascota')) ?></title>
     <link rel="stylesheet" href="<?= h(url('assets/app.css?v=20261106-black')) ?>">
-    <link rel="stylesheet" href="<?= h(url('assets/pages/forms.css')) ?>">
-    <link rel="stylesheet" href="<?= h(url('assets/pages/reportar.css?v=20261123-encabezado')) ?>">
-    <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
-    <link rel="stylesheet" href="https://unpkg.com/maplibre-gl@5.6.0/dist/maplibre-gl.css">
-    <link rel="stylesheet" href="<?= h(url('assets/pages/mapa-base.css')) ?>">
+    <link rel="stylesheet" href="<?= h(url('assets/pages/forms.css?v=20261129-picker')) ?>">
+    <script src="<?= h(url('assets/photo-picker.js?v=20261207-idiomas')) ?>" defer></script>
+    <link rel="stylesheet" href="<?= h(url('assets/pages/reportar.css?v=20261129-formulario')) ?>">
+    <script src="<?= h(url('assets/pages/reportar-foto.js?v=20261207-idiomas')) ?>" defer></script>
+    <?php include __DIR__ . '/partials/mapa-estilos.php'; ?>
 </head>
-<body class="refined-page">
+<body class="refined-page report-shell">
 
 <?php include __DIR__ . '/partials/nav.php'; ?>
 
-<main class="wrap report-page">
+<main class="wrap report-page" data-report-type="<?= h($tipo) ?>">
+    <header class="report-intro">
+        <div class="report-hero">
+            <div class="report-title-copy">
+                <h1><?= $tipo === 'perdida' ? h(tr('Reportar mascota perdida')) : h(tr('Reportar mascota encontrada')) ?></h1>
+                <p><?= $tipo === 'perdida' ? h(tr('Comparte una foto y el lugar donde la viste por última vez.')) : h(tr('Comparte una foto y la zona del hallazgo para ayudar a su familia.')) ?></p>
+            </div>
+        </div>
+        <nav class="report-section-nav" aria-label="<?= h(tr('Secciones del formulario')) ?>">
+            <a href="#report-details"><span aria-hidden="true">01</span> Foto</a>
+            <a href="#report-characteristics"><span aria-hidden="true">02</span> Rasgos</a>
+            <a href="#report-data"><span aria-hidden="true">03</span> <?= h(tr('Datos')) ?></a>
+            <a href="#report-location"><span aria-hidden="true">04</span> <?= h(tr('Mapa')) ?></a>
+        </nav>
+    </header>
     <form method="post" enctype="multipart/form-data" class="form-layout" id="report-form">
         <input type="hidden" name="csrf" value="<?= h(csrf_token()) ?>">
         <input type="hidden" name="tipo" value="<?= h($tipo) ?>">
 
         <section class="form-card">
-            <header class="report-intro">
-                <div class="page-title report-page-title">
-                    <div class="report-title-icon" aria-hidden="true"><?= $tipo === 'perdida' ? '🔎' : '🐾' ?></div>
-                    <div class="report-title-copy">
-                        <span class="eyebrow"><?= $tipo === 'perdida' ? 'AYÚDANOS A ENCONTRARLA' : 'GRACIAS POR AYUDAR' ?></span>
-                        <h1><?= $tipo === 'perdida' ? 'Reportar mascota perdida' : 'Reportar mascota encontrada' ?></h1>
-                        <p class="sub">Completa los datos y la comunidad podrá ayudarte.</p>
-                    </div>
-                </div>
-
-                <nav class="report-section-nav" aria-label="Secciones del formulario">
-                    <a href="#report-details"><span aria-hidden="true">01</span> Fotos</a>
-                    <a href="#report-characteristics"><span aria-hidden="true">02</span> Datos</a>
-                    <a href="#report-location"><span aria-hidden="true">03</span> Ubicación</a>
-                </nav>
-            </header>
-
             <?php if ($error): ?>
                 <div class="alert error" role="alert"><?= h($error) ?></div>
             <?php endif; ?>
 
-            <h2 id="report-details" class="step-heading"><span class="step-number">01</span><span>Foto de la mascota</span></h2>
-            <p class="sub">Hasta 3 imágenes, máximo 8 MB cada una. El análisis es una sugerencia.</p>
-
-            <div class="field">
-                <label for="fotos">Fotos de la mascota *</label>
-                <label class="photo-picker" for="fotos">
-                    <span class="photo-picker-icon" aria-hidden="true">📷</span>
-                    <span><strong>Tomar o elegir fotos</strong><small>JPG, PNG o WEBP · hasta 3 fotos de 8 MB</small></span>
-                    <span class="photo-picker-action">Elegir</span>
-                </label>
-                <input class="visually-hidden-file" type="file" id="fotos" name="fotos[]" accept="image/jpeg,image/png,image/webp,image/gif" multiple required>
-                <img id="preview" class="preview hide report-preview" alt="Vista previa de la primera foto">
+            <h2 id="report-details" class="step-heading"><span class="step-number">01</span><span><?= h(tr('Foto de la mascota')) ?></span></h2>
+            <p class="sub">Elige una foto clara donde se vea el rostro de la mascota.</p>
+            <div class="report-photo" data-analysis-url="<?= h(url('analizar.php')) ?>"
+                data-loading="<?= h(tr('Analizando la primera foto…')) ?>"
+                data-detected="<?= h(tr('Detectado automáticamente. Puedes corregirlo.')) ?>"
+                data-ready="<?= h(tr('Revisa las sugerencias antes de publicar.')) ?>"
+                data-unavailable="<?= h(tr('La IA no está disponible. Puedes completar las características manualmente.')) ?>"
+                data-failed="<?= h(tr('No se pudo analizar la foto. Puedes reintentar o completar las características manualmente.')) ?>"
+                data-missing="<?= h(tr('Agrega una foto para activar el análisis.')) ?>">
+                <?php
+                $photoPicker = [
+                    'id' => 'fotos', 'name' => 'fotos[]', 'limit' => 3,
+                    'label' => 'Tomar o elegir fotos', 'changeLabel' => 'Cambiar fotos'
+                ];
+                include __DIR__ . '/partials/photo-picker.php';
+                ?>
+                <div class="report-analysis">
+                    <button type="button" id="analyze" class="analyze-button report-analyze" aria-describedby="analysis-status" disabled><span aria-hidden="true">✦</span> Analizar imagen con IA</button>
+                    <p id="analysis-status" class="sub" role="status"><?= h(tr('Agrega una foto para activar el análisis.')) ?></p>
+                </div>
             </div>
 
-            <button type="button" id="analyze" class="btn-light analyze-button report-analyze"><span aria-hidden="true">✨</span> Analizar primera foto</button>
-            <span id="analysis-status" class="sub" role="status" aria-live="polite"></span>
-
-            <h2 id="report-characteristics" class="step-heading step-gap"><span class="step-number">02</span><span>Características</span></h2>
-            <p class="sub">Los campos verdes se detectaron automáticamente y puedes corregirlos.</p>
+            <h2 id="report-characteristics" class="step-heading step-gap"><span class="step-number">02</span><span><?= h(tr('Características')) ?></span></h2>
+            <p class="sub"><?= h(tr('Los campos verdes se detectaron automáticamente y puedes corregirlos.')) ?></p>
 
             <div class="form-grid report-characteristics-grid">
                 <div class="field">
-                    <label for="especie">Especie *</label>
+                    <label for="especie"><?= h(tr('Especie')) ?> *</label>
                     <select name="especie" id="especie" required>
-                        <option value="">Selecciona</option>
-                        <option>Perro</option>
-                        <option>Gato</option>
-                        <option>Otro</option>
+                        <option value=""><?= h(tr('Selecciona')) ?></option>
+                        <option value="Perro"><?= h(tr('Perro')) ?></option>
+                        <option value="Gato"><?= h(tr('Gato')) ?></option>
+                        <option value="Otro"><?= h(tr('Otro')) ?></option>
                     </select>
                 </div>
 
                 <div class="field">
-                    <label for="color">Color *</label>
+                    <label for="color"><?= h(tr('Color')) ?> *</label>
                     <select name="color" id="color" required>
-                        <option value="">Selecciona</option>
-                        <option>Negro</option>
-                        <option>Blanco</option>
-                        <option>Marrón</option>
-                        <option>Gris</option>
-                        <option>Canela</option>
-                        <option>Crema</option>
-                        <option>Mixto</option>
-                        <option>Otro</option>
+                        <option value=""><?= h(tr('Selecciona')) ?></option>
+                        <option value="Negro"><?= h(tr('Negro')) ?></option>
+                        <option value="Blanco"><?= h(tr('Blanco')) ?></option>
+                        <option value="Marrón"><?= h(tr('Marrón')) ?></option>
+                        <option value="Gris"><?= h(tr('Gris')) ?></option>
+                        <option value="Canela"><?= h(tr('Canela')) ?></option>
+                        <option value="Crema"><?= h(tr('Crema')) ?></option>
+                        <option value="Mixto"><?= h(tr('Mixto')) ?></option>
+                        <option value="Otro"><?= h(tr('Otro')) ?></option>
                     </select>
                 </div>
 
                 <div class="field">
-                    <label for="patron">Patrón</label>
+                    <label for="patron"><?= h(tr('Patrón')) ?></label>
                     <select name="patron" id="patron">
-                        <option value="">No sé</option>
-                        <option value="liso">Liso</option>
-                        <option value="manchas">Manchas</option>
-                        <option value="rayado">Rayado</option>
-                        <option value="bicolor">Bicolor</option>
+                        <option value=""><?= h(tr('No sé')) ?></option>
+                        <option value="liso"><?= h(tr('Liso')) ?></option>
+                        <option value="manchas"><?= h(tr('Manchas')) ?></option>
+                        <option value="rayado"><?= h(tr('Rayado')) ?></option>
+                        <option value="bicolor"><?= h(tr('Bicolor')) ?></option>
                     </select>
                 </div>
 
                 <div class="field">
-                    <label for="pelo">Tipo de pelo</label>
+                    <label for="pelo"><?= h(tr('Tipo de pelo')) ?></label>
                     <select name="pelo" id="pelo">
-                        <option value="">No sé</option>
-                        <option>corto</option>
-                        <option>medio</option>
-                        <option>largo</option>
-                        <option>sin pelo</option>
+                        <option value=""><?= h(tr('No sé')) ?></option>
+                        <option value="corto"><?= h(tr('corto')) ?></option>
+                        <option value="medio"><?= h(tr('medio')) ?></option>
+                        <option value="largo"><?= h(tr('largo')) ?></option>
+                        <option value="sin pelo"><?= h(tr('sin pelo')) ?></option>
                     </select>
                 </div>
 
                 <div class="field full">
-                    <label for="orejas">Orejas</label>
+                    <label for="orejas"><?= h(tr('Orejas')) ?></label>
                     <select name="orejas" id="orejas">
-                        <option value="">No sé</option>
-                        <option>erguidas</option>
-                        <option>caídas</option>
-                        <option>semicaídas</option>
-                        <option>redondeadas</option>
+                        <option value=""><?= h(tr('No sé')) ?></option>
+                        <option value="erguidas"><?= h(tr('erguidas')) ?></option>
+                        <option value="caídas"><?= h(tr('caídas')) ?></option>
+                        <option value="semicaídas"><?= h(tr('semicaídas')) ?></option>
+                        <option value="redondeadas"><?= h(tr('redondeadas')) ?></option>
                     </select>
                 </div>
             </div>
 
-            <h2 class="step-heading step-gap"><span class="step-number">03</span><span>Datos del reporte</span></h2>
+            <h2 id="report-data" class="step-heading step-gap"><span class="step-number">03</span><span><?= h(tr('Datos del reporte')) ?></span></h2>
 
             <div class="form-grid">
                 <div class="field full">
-                    <label for="nombre">Nombre de la mascota <?= $tipo === 'encontrada' ? '(si se conoce)' : '*' ?></label>
-                    <input id="nombre" name="nombre" maxlength="100" <?= $tipo === 'perdida' ? 'required' : '' ?> placeholder="<?= $tipo === 'perdida' ? 'Ej. Luna' : 'Nombre, si lo conoces' ?>">
+                    <label for="nombre"><?= h(tr('Nombre de la mascota')) ?> <?= $tipo === 'encontrada' ? h(tr('(si se conoce)')) : '*' ?></label>
+                    <input id="nombre" name="nombre" maxlength="100" <?= $tipo === 'perdida' ? 'required' : '' ?> placeholder="<?= $tipo === 'perdida' ? h(tr('Ej. Luna')) : h(tr('Nombre, si lo conoces')) ?>">
                 </div>
 
                 <div class="field full">
-                    <label for="descripcion">Descripción adicional (opcional)</label>
+                    <label for="descripcion"><?= h(tr('Descripción adicional (opcional)')) ?></label>
                     <textarea id="descripcion" name="descripcion" maxlength="2000" placeholder="Tamaño, collar, señas particulares..."></textarea>
                 </div>
 
                 <div class="field">
-                    <label for="fecha_evento">Fecha de <?= $tipo === 'perdida' ? 'pérdida' : 'hallazgo' ?> *</label>
+                    <label for="fecha_evento"><?= h(tr('Fecha de')) ?> <?= $tipo === 'perdida' ? h(tr('pérdida')) : h(tr('hallazgo')) ?> *</label>
                     <input id="fecha_evento" type="date" name="fecha_evento" max="<?= date('Y-m-d') ?>" value="<?= date('Y-m-d') ?>" required>
                 </div>
 
                 <div class="field">
-                    <label for="direccion_referencia">Zona o referencia *</label>
+                    <label for="direccion_referencia"><?= h(tr('Zona o referencia *')) ?></label>
                     <input id="direccion_referencia" name="direccion_referencia" required placeholder="Ej. Wanchaq, cerca al mercado">
                 </div>
 
                 <div class="field">
-                    <label for="contacto_nombre">Tu nombre *</label>
+                    <label for="contacto_nombre"><?= h(tr('Tu nombre *')) ?></label>
                     <input id="contacto_nombre" name="contacto_nombre" value="<?= h(logged_user()['nombre']) ?>" required>
                 </div>
 
                 <div class="field">
-                    <label for="telefono">Teléfono / WhatsApp *</label>
+                    <label for="telefono"><?= h(tr('Teléfono / WhatsApp *')) ?></label>
                     <input id="telefono" type="tel" autocomplete="tel" name="telefono" inputmode="tel" maxlength="25" value="<?= h($contactPhone) ?>" required placeholder="+51987654321">
                 </div>
 
                 <div class="field full">
-                    <label for="contacto_correo">Correo de contacto *</label>
+                    <label for="contacto_correo"><?= h(tr('Correo de contacto *')) ?></label>
                     <input id="contacto_correo" type="email" name="contacto_correo" value="<?= h(logged_user()['correo']) ?>" required>
                 </div>
             </div>
@@ -332,15 +305,15 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         </section>
 
         <aside class="form-card" id="report-location">
-            <h2 class="step-heading"><span class="step-number map-step-number">04</span><span>Ubicación</span></h2>
-            <p class="sub">Toca o haz clic en el mapa para señalar una zona cercana.</p>
+            <h2 class="step-heading"><span class="step-number map-step-number">04</span><span><?= h(tr('Ubicación')) ?></span></h2>
+            <p class="sub"><?= h(tr('Toca o haz clic en el mapa para señalar una zona cercana.')) ?></p>
 
             <div id="report-map" class="map report-map-canvas petlocate-map" role="region" aria-label="Seleccionar ubicación"></div>
 
             <p id="map-view-status" class="sub" role="status" hidden></p>
             <div class="card-actions">
                 <button type="button" id="geolocate" class="btn-light">◎ Usar mi ubicación</button>
-                <span id="coords" class="sub" role="status">Selecciona un punto del mapa.</span>
+                <span id="coords" class="sub" role="status"><?= h(tr('Selecciona un punto del mapa.')) ?></span>
             </div>
 
             <input type="hidden" name="latitud" id="latitud" required>
@@ -351,16 +324,15 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             </div>
         </aside>
         <div class="report-submit-bar">
-            <p>¿Todo listo?<small>Revisa la foto, los datos y la ubicación antes de publicar.</small></p>
-            <button type="submit" class="publish-button"><span>Publicar reporte</span><span aria-hidden="true">→</span></button>
+            <p><?= h(tr('¿Todo listo?')) ?><small><?= h(tr('Revisa la foto, los datos y la ubicación antes de publicar.')) ?></small></p>
+            <button type="submit" class="publish-button"><span><?= h(tr('Publicar reporte')) ?></span><span aria-hidden="true">→</span></button>
         </div>
     </form>
 </main>
 
 <?php include __DIR__ . '/partials/footer.php'; ?>
 
-<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
-<script src="<?= h(url('assets/pages/mapa-estilos.js?v=20261123-compartido')) ?>"></script>
+<?php include __DIR__ . '/partials/mapa-scripts.php'; ?>
 <script>
 function initReportLocation() {
     const coords = document.getElementById('coords');
@@ -372,7 +344,7 @@ function initReportLocation() {
         return;
     }
 
-    const map = L.map('report-map').setView([-13.53195, -71.96746], 13);
+    const map = L.map('report-map').setView(petLocateMapCenter, 13);
     configurePetLocateMap(map);
 
     const latitude = document.getElementById('latitud');
@@ -420,85 +392,7 @@ function initReportLocation() {
 
 initReportLocation();
 
-const photo = document.querySelector('#fotos');
-const preview = document.querySelector('#preview');
-const status = document.querySelector('#analysis-status');
-
-photo.addEventListener('change', () => {
-    if (photo.files[0]) {
-        preview.src = URL.createObjectURL(photo.files[0]);
-        preview.classList.remove('hide');
-        if (photo.files.length > 3) {
-            status.textContent = 'Puedes publicar hasta 3 fotos. Se analizará la primera.';
-        } else {
-            status.textContent = 'Foto lista. Analizaremos la primera imagen seleccionada.';
-        }
-    } else {
-        preview.classList.add('hide');
-        status.textContent = '';
-    }
-});
-
-const analyzeButton = document.querySelector('#analyze');
-analyzeButton.addEventListener('click', async () => {
-    if (!photo.files[0]) {
-        status.textContent = 'Primero selecciona una foto.';
-        photo.focus();
-        return;
-    }
-
-    analyzeButton.disabled = true;
-    status.textContent = 'Analizando la primera foto…';
-    const fd = new FormData();
-    fd.append('foto', photo.files[0]);
-
-    try {
-        const res = await fetch('analizar.php', {
-            method: 'POST',
-            body: fd
-        });
-        const data = await res.json();
-
-        if (!data.ok) {
-            throw new Error(data.error || 'No se pudo analizar');
-        }
-
-        const a = data.atributos || {};
-
-        ['especie', 'color', 'patron', 'pelo', 'orejas'].forEach(k => {
-            const item = a[k];
-            if (!item) return;
-
-            const val = typeof item === 'object' ? item.valor : item;
-            const confidence = typeof item === 'object' ? Number(item.confianza || 0) : 0;
-
-            if (val && (!confidence || confidence >= 0.20)) {
-                const el = document.getElementById(k);
-                if (el) {
-                    const option = [...el.options].find(
-                        o => o.value.toLowerCase() === String(val).toLowerCase() || o.text.toLowerCase() === String(val).toLowerCase()
-                    );
-                    if (option) {
-                        el.value = option.value;
-                        el.classList.add('detected');
-                        el.title = 'Detectado automáticamente; puedes corregirlo.';
-                    }
-                }
-            }
-        });
-
-        status.textContent = data.mensaje || (data.modo === 'local'
-            ? 'Análisis local listo. El servicio de IA no está conectado; revisa y completa manualmente.'
-            : 'Sugerencias listas. Revísalas y corrige cualquier dato antes de publicar.');
-    } catch (e) {
-        status.textContent = 'No se pudo analizar la foto. Completa las características manualmente. ' + e.message;
-    } finally {
-        analyzeButton.disabled = false;
-    }
-});
 </script>
-<script defer src="https://unpkg.com/maplibre-gl@5.6.0/dist/maplibre-gl.js"></script>
-<script defer src="https://unpkg.com/@maplibre/maplibre-gl-leaflet@0.1.3/leaflet-maplibre-gl.js"></script>
 
 </body>
 </html>

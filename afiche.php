@@ -20,23 +20,23 @@ try {
 if ($report) {
     $detalle = 'detalle.php?id=' . (int) $report['id'];
     $publicBase = rtrim((string) ($config['public_base_url'] ?? ''), '/');
-    $enlaceQr = preg_match('~^https?://~i', $publicBase) ? $publicBase . '/' . $detalle : url($detalle);
+    $enlaceQr = preg_match('~^https?://~i', $publicBase) ? $publicBase . '/' . ruta_publica($detalle) : url($detalle);
     $nombre = trim((string) $report['nombre']) ?: ucfirst($report['especie']);
     $estado = $report['tipo'] === 'perdida' ? 'Mascota perdida' : 'Mascota encontrada';
     $fecha = date('d/m/Y', strtotime($report['fecha_evento']));
 }
 ?>
 <!doctype html>
-<html lang="es">
+<html lang="<?= h(idioma()) ?>">
 <head>
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
-    <title>Afiche del reporte · PetLocate</title>
+    <title><?= h(tr('Afiche del reporte · FacePaw')) ?></title>
     <link rel="stylesheet" href="<?= h(url('assets/app.css?v=20261106-black')) ?>">
     <link rel="stylesheet" href="<?= h(url('assets/pages/afiche.css?v=20261125-ficha')) ?>">
     <?php if ($report): ?>
         <script src="<?= h(url('assets/vendor/qrcode-generator-2.0.4.js')) ?>" defer></script>
-        <script src="<?= h(url('assets/pages/afiche.js?v=20261125-ficha')) ?>" defer></script>
+        <script src="<?= h(url('assets/pages/afiche.js?v=20261205-pin-ampliado')) ?>" defer></script>
     <?php endif; ?>
 </head>
 <body class="afiche-body">
@@ -44,7 +44,7 @@ if ($report) {
     <?php if (!$report): ?>
         <h1>Afiche no disponible</h1>
         <p>Los afiches se generan para reportes activos.</p>
-        <a class="btn" href="<?= h(url('index.php')) ?>">Volver al inicio</a>
+        <a class="btn" href="<?= h(url('index.php')) ?>"><?= h(tr('Volver al inicio')) ?></a>
     <?php else: ?>
         <div class="afiche-ui">
             <a class="afiche-volver" href="<?= h(url($detalle)) ?>">← Volver al reporte</a>
@@ -57,7 +57,7 @@ if ($report) {
             </div>
         </div>
         <canvas id="afiche" width="1240" height="1754" role="img" hidden
-                aria-label="<?= h("$estado. $nombre. $fecha. " . $report['direccion_referencia'] . '. PetLocate y Tupoint.') ?>"
+                aria-label="<?= h("$estado. $nombre. $fecha. " . $report['direccion_referencia'] . '. FacePaw y Tupoint.') ?>"
                 data-id="<?= (int) $report['id'] ?>"
                 data-tipo="<?= h($report['tipo']) ?>"
                 data-estado="<?= h($estado) ?>"
@@ -66,7 +66,7 @@ if ($report) {
                 data-zona="<?= h($report['direccion_referencia']) ?>"
                 data-foto="<?= h(url(report_image($report))) ?>"
                 data-fallback="<?= h(url('assets/paw-placeholder.svg')) ?>"
-                data-logo-petlocate="<?= h(url('assets/petlocate-wordmark.webp')) ?>"
+                data-logo-pin="<?= h(url('assets/facepaw-pin.svg?v=solido')) ?>"
                 data-logo-tupoint="<?= h(url('assets/tupoint-logo.png')) ?>"
                 data-enlace="<?= h($enlaceQr) ?>"></canvas>
         <p id="afiche-estado" class="afiche-estado" role="status">Preparando el afiche…</p>

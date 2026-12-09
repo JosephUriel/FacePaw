@@ -8,6 +8,10 @@ if ($configPath === '') {
 }
 if ($configPath === '' || !is_file($configPath)) $configPath = __DIR__ . '/config.example.php';
 $config = require $configPath;
+require_once __DIR__ . '/rutas.php';
+require_once __DIR__ . '/idioma.php';
+guardar_idioma_solicitado();
+redirigir_ruta_antigua();
 if (session_status() !== PHP_SESSION_ACTIVE) session_start();
 
 function db(): PDO {
@@ -21,7 +25,7 @@ function db(): PDO {
   return $pdo;
 }
 function h($v): string { return htmlspecialchars((string)$v, ENT_QUOTES, 'UTF-8'); }
-function url(string $path=''): string { global $config; return rtrim($config['base_url'] ?? '', '/') . '/' . ltrim($path, '/'); }
+function url(string $path=''): string { global $config; return rtrim($config['base_url'] ?? '', '/') . '/' . ruta_publica($path); }
 function logged_user(): ?array { return $_SESSION['usuario'] ?? null; }
 function require_login(): void { if (!logged_user()) { header('Location: '.url('ingresar.php')); exit; } }
 function admin_activo(): bool {
@@ -70,14 +74,31 @@ function local_upload_path(string $publicPath): ?string {
   $path = rtrim((string)$config['upload_dir'], '/\\').DIRECTORY_SEPARATOR.$file;
   return is_file($path) ? $path : null;
 }
+const UMBRAL_SIMILITUD_CLIP = 0.82;
+const MODELO_IDENTIDAD_MASCOTA = 'open-noodle-pet-small-rfdetr-nano-v1';
+
+function visual_embedding($vector): ?array {
+  if (!is_array($vector) || !array_is_list($vector) || count($vector) !== 512) return null;
+  $hasValue = false;
+  foreach ($vector as $value) {
+    if ((!is_int($value) && !is_float($value)) || !is_finite($value)) return null;
+    $hasValue = $hasValue || $value != 0;
+  }
+  return $hasValue ? $vector : null;
+}
+
 function ai_embedding_from_file(string $path): ?array {
+  return ai_visual_data_from_file($path)['embedding'] ?? null;
+}
+
+function ai_visual_data_from_file(string $path, bool $classify = false, bool $identify = false): ?array {
   global $config;
   $base = rtrim((string)($config['ai_url'] ?? ''), '/');
   if ($base === '' || !is_file($path)) return null;
   $mime = @mime_content_type($path) ?: 'image/jpeg';
   try {
     if (function_exists('curl_init')) {
-      $ch = curl_init($base.'/embedding');
+      $ch = curl_init($base . '/embedding?' . http_build_query(['clasificar' => $classify, 'identificar_mascota' => $identify]));
       $headers = [];
       if (!empty($config['ai_api_key'])) $headers[] = 'Authorization: Bearer '.$config['ai_api_key'];
       curl_setopt_array($ch, [
@@ -93,11 +114,29 @@ function ai_embedding_from_file(string $path): ?array {
       curl_close($ch);
       if ($raw !== false && $status >= 200 && $status < 300) {
         $decoded = json_decode($raw, true);
-        if (isset($decoded['embedding']) && is_array($decoded['embedding']) && count($decoded['embedding']) === 512) return $decoded['embedding'];
+        $embedding = visual_embedding($decoded['embedding'] ?? null);
+        if ($embedding !== null) {
+          $identity = $decoded['identidad'] ?? null;
+          $identityVector = ($identity['modelo'] ?? '') === MODELO_IDENTIDAD_MASCOTA && in_array($identity['especie'] ?? '', ['Perro', 'Gato'], true)
+            ? visual_embedding($identity['embedding'] ?? null) : null;
+          return ['embedding' => $embedding, 'especie' => $decoded['especie'] ?? null,
+                  'identidad' => $identityVector === null ? null : ['especie' => $identity['especie'], 'embedding' => $identityVector]];
+        }
       }
     }
   } catch (Throwable $e) {}
   return null;
+}
+function guardar_identidad_foto(PDO $pdo, int $fotoId, string $especie, ?array $identidad): bool {
+  if ($identidad === null || strcasecmp(trim($especie), $identidad['especie']) !== 0) return false;
+  try {
+    $guardar = $pdo->prepare('INSERT IGNORE INTO fotos_identidad (foto_id, modelo, embedding) VALUES (?, ?, ?)');
+    $guardar->execute([$fotoId, MODELO_IDENTIDAD_MASCOTA, json_encode($identidad['embedding'], JSON_THROW_ON_ERROR)]);
+    return $guardar->rowCount() > 0;
+  } catch (PDOException $error) {
+    if ($error->getCode() !== '42S02') error_log($error->getMessage());
+    return false;
+  }
 }
 function image_palette_profile(string $path, int $size=24): ?array {
   if (!extension_loaded('gd') || !is_file($path)) return null;

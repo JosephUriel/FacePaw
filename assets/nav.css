@@ -36,34 +36,12 @@
   gap: clamp(12px, 2vw, 32px);
 }
 
-.topbar .brand {
-  position: relative;
+.topbar .nav-brand {
+  display: flex;
+  align-items: center;
   justify-self: start;
-  width: 252px;
+  width: 216px;
   min-height: 44px;
-  aspect-ratio: 792 / 154;
-  overflow: hidden;
-  mix-blend-mode: screen;
-}
-
-[data-menu-theme="light"] .topbar .brand {
-  mix-blend-mode: multiply;
-}
-
-.topbar .brand-wordmark {
-  position: absolute;
-  top: 50%;
-  left: 50%;
-  width: 177.78%;
-  height: auto;
-  max-width: none;
-  /* Center the lettering inside the original image's white margins. */
-  transform: translate(-50%, -50.4%);
-  filter: invert(1) hue-rotate(180deg) saturate(1.65);
-}
-
-[data-menu-theme="light"] .topbar .brand-wordmark {
-  filter: none;
 }
 
 .nav-icon {
@@ -135,6 +113,34 @@
 }
 
 .nav-control .nav-icon { font-size: 1.25rem; }
+
+.nav-language { position: relative; }
+.nav-language summary { list-style: none; font-size: .72rem; font-weight: 800; }
+.nav-language summary::-webkit-details-marker { display: none; }
+.nav-language-list {
+  position: absolute;
+  z-index: 1;
+  inset: calc(100% + 6px) 0 auto auto;
+  min-width: 9rem;
+  margin: 0;
+  padding: .25rem;
+  list-style: none;
+  border: 1px solid var(--nav-edge);
+  border-radius: 10px;
+  background: var(--nav-panel);
+}
+.nav-language-list a {
+  display: grid;
+  align-items: center;
+  min-height: 44px;
+  padding: .35rem .65rem;
+  border-radius: 6px;
+  color: var(--nav-text);
+  font-size: .85rem;
+}
+.nav-language-list a:hover,
+.nav-language-list a[aria-current="true"] { background: var(--nav-hover); color: var(--nav-accent); }
+.nav-language summary:focus-visible { outline: 2px solid var(--nav-accent); outline-offset: 2px; }
 [data-menu-theme="light"] .nav-theme .nav-theme-day { display: block; }
 
 .nav-account-name { max-width: 10rem; }
@@ -170,7 +176,7 @@
 
 @media (min-width: 1025px) and (max-width: 1440px) {
   .topbar .nav { width: calc(100% - 32px); gap: 10px; }
-  .topbar .brand { width: clamp(172px, calc(19.3vw - 26px), 252px); }
+  .topbar .nav-brand { width: clamp(154px, 15vw, 216px); }
   .nav-desktop { gap: clamp(0px, calc(2.5vw - 26px), 10px); }
   .nav-desktop-link { padding-inline: clamp(.2rem, calc(1.5vw - 12px), .6rem); font-size: .7rem; }
   .nav-account-link { padding-inline: .45rem; font-size: .7rem; }
@@ -194,7 +200,7 @@
     grid-template-columns: 1fr auto;
   }
 
-  .topbar .brand { width: 160px; }
+  .topbar .nav-brand { width: 144px; }
 
   .nav-desktop,
   .nav-account-link {

@@ -2,11 +2,11 @@
 require_once __DIR__ . '/app/bootstrap.php';
 ?>
 <!doctype html>
-<html lang="es">
+<html lang="<?= h(idioma()) ?>">
 <head>
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
-    <title>Privacidad y seguridad</title>
+    <title><?= h(tr('Privacidad y seguridad')) ?></title>
     <link rel="stylesheet" href="<?= h(url('assets/app.css?v=20261106-black')) ?>">
 </head>
 <body>
@@ -15,7 +15,7 @@ require_once __DIR__ . '/app/bootstrap.php';
 
 <main class="wrap">
     <div class="page-title">
-        <h1>Privacidad y seguridad</h1>
+        <h1><?= h(tr('Privacidad y seguridad')) ?></h1>
     </div>
 
     <div class="form-card">

@@ -24,7 +24,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 }
 ?>
 <!doctype html>
-<html lang="es">
+<html lang="<?= h(idioma()) ?>">
 <head>
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
@@ -38,7 +38,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 
 <main class="wrap">
     <div class="page-title">
-        <h1>Reportar publicación sospechosa</h1>
+        <h1><?= h(tr('Reportar publicación sospechosa')) ?></h1>
         <p class="sub">El equipo administrador podrá revisar el aviso.</p>
     </div>
 

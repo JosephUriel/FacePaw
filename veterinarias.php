@@ -5,7 +5,7 @@ require_login();
 
 if (!admin_activo()) {
     http_response_code(403);
-    exit('Acceso restringido al administrador de PetLocate.');
+    exit('Acceso restringido al administrador de FacePaw.');
 }
 header('Cache-Control: no-store');
 
@@ -96,11 +96,11 @@ $clinics = db()->query('SELECT v.usuario_id, v.nombre, v.whatsapp, v.activo, u.a
 $adminSection = 'clinicas';
 ?>
 <!doctype html>
-<html lang="es">
+<html lang="<?= h(idioma()) ?>">
 <head>
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-    <title>Administrar veterinarias · PetLocate</title>
+    <title><?= h(tr('Administrar veterinarias · FacePaw')) ?></title>
     <link rel="stylesheet" href="<?= h(url('assets/app.css?v=20261106-black')) ?>">
     <link rel="stylesheet" href="<?= h(url('assets/mobile-ui.css?v=20261118-2')) ?>">
     <link rel="stylesheet" href="<?= h(url('assets/pages/adopciones.css?v=1')) ?>">
@@ -123,7 +123,7 @@ $adminSection = 'clinicas';
         <h2><?= $clinic ? 'Editar veterinaria' : 'Registrar veterinaria' ?></h2>
         <input type="hidden" name="csrf" value="<?= h(csrf_token()) ?>">
         <div class="field">
-            <label for="correo">Correo de la cuenta de PetLocate</label>
+            <label for="correo">Correo de la cuenta de FacePaw</label>
             <input type="email" id="correo" name="correo" value="<?= h($email) ?>" maxlength="190" autocomplete="off"<?= $clinic ? ' readonly' : ' required' ?>>
         </div>
         <?php if (!$clinic): ?>
@@ -162,7 +162,7 @@ $adminSection = 'clinicas';
                         <div class="adoption-actions">
                             <a href="<?= h(url('veterinarias.php?id=' . (int) $record['usuario_id'] . '#acceso')) ?>">Editar acceso</a>
                             <a href="<?= h(url('admin.php?seccion=adopciones&veterinaria=' . (int) $record['usuario_id'])) ?>">Adopciones (<?= (int) $record['adopciones'] ?>)</a>
-                            <a href="<?= h(url('admin.php?seccion=mascotas&veterinaria=' . (int) $record['usuario_id'])) ?>">Reportes (<?= (int) $record['reportes'] ?>)</a>
+                            <a href="<?= h(url('admin.php?seccion=mascotas&veterinaria=' . (int) $record['usuario_id'])) ?>"><?= h(sprintf(tr('Reportes (%d)'), (int) $record['reportes'])) ?></a>
                         </div>
                     </div>
                 </article>

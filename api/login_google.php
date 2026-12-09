@@ -23,11 +23,11 @@ if (!in_array($method, ['GET', 'POST'], true)) {
 $settings = google_oauth_settings();
 $autoload = __DIR__ . '/../app/google-mobile/vendor/autoload.php';
 if (!$settings || !is_file($autoload)) {
-    out(['error' => 'El acceso con Google aún no está configurado en PetLocate.'], 503);
+    out(['error' => 'El acceso con Google aún no está configurado en FacePaw.'], 503);
 }
 require_once $autoload;
 if (!class_exists(AccessToken::class)) {
-    out(['error' => 'El acceso con Google aún no está configurado en PetLocate.'], 503);
+    out(['error' => 'El acceso con Google aún no está configurado en FacePaw.'], 503);
 }
 
 if ($method === 'GET') {
@@ -80,21 +80,21 @@ try {
         $query->execute([$subject]);
         $account = $query->fetch();
         if (!$account) {
-            out(['error' => 'Ese correo ya tiene una cuenta. Vincula Google desde Mi cuenta en la web de PetLocate.'], 409);
+            out(['error' => 'Ese correo ya tiene una cuenta. Vincula Google desde Mi cuenta en la web de FacePaw.'], 409);
         }
     }
 
     if (!(int) $account['activo']) {
-        out(['error' => 'Tu cuenta de PetLocate no está activa.'], 403);
+        out(['error' => 'Tu cuenta de FacePaw no está activa.'], 403);
     }
     $sessionToken = bin2hex(random_bytes(32));
     $update = $pdo->prepare('UPDATE usuarios SET api_token = ? WHERE id = ? AND activo = 1');
     $update->execute([$sessionToken, $account['id']]);
     if ($update->rowCount() !== 1) {
-        out(['error' => 'Tu cuenta de PetLocate no está activa.'], 403);
+        out(['error' => 'Tu cuenta de FacePaw no está activa.'], 403);
     }
 } catch (Throwable $e) {
-    out(['error' => 'No pudimos completar el acceso a PetLocate. Inténtalo otra vez.'], 500);
+    out(['error' => 'No pudimos completar el acceso a FacePaw. Inténtalo otra vez.'], 500);
 }
 
 out([

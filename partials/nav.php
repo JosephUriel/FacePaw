@@ -1,11 +1,13 @@
 <?php
-$currentPage = basename($_SERVER['SCRIPT_NAME'] ?? '');
+$currentPage = defined('PAGINA_ACTUAL') ? PAGINA_ACTUAL : basename($_SERVER['SCRIPT_NAME'] ?? '');
 $user = logged_user();
 
 require __DIR__ . '/nav-icons.php';
 
-$navLink = static function (string $path, string $label, string $icon, string $class, ?string $shortLabel = null) use ($currentPage, $navIcon): void {
+$navLink = static function (string $path, string $label, string $icon, string $class, ?string $shortLabel = null, bool $translate = true) use ($currentPage, $navIcon): void {
     $destination = strtok($path, '?');
+    if ($translate) $label = tr($label);
+    if ($shortLabel !== null) $shortLabel = tr($shortLabel);
     $isCurrent = $currentPage === $destination;
     if ($destination === 'reportar.php') {
         $type = $_GET['tipo'] ?? 'perdida';
@@ -30,15 +32,19 @@ $accountCurrent = in_array($currentPage, ['ingresar.php', 'registro.php', 'mis-r
         }
     } catch {}
 </script>
-<link rel="stylesheet" href="<?= h(url('assets/nav.css?v=20261125-petlocate-compact')) ?>">
+<link rel="stylesheet" href="<?= h(url('assets/nav.css?v=20261207-idiomas')) ?>">
+<link rel="stylesheet" href="<?= h(url('assets/facepaw.css?v=20261205-pin-ampliado')) ?>">
 <link rel="stylesheet" href="<?= h(url('assets/mobile-ui.css?v=20261118-2')) ?>">
+<?php if (!isset($petLocateMapScripts)): ?>
+    <?php include __DIR__ . '/mapa-precarga.php'; ?>
+<?php endif; ?>
 <header class="topbar">
     <div class="nav wrap">
-        <a class="brand" href="<?= h(url('index.php')) ?>" aria-label="PetLocate, inicio">
-            <img class="brand-wordmark" src="<?= h(url('assets/petlocate-wordmark.webp')) ?>" width="1408" height="768" alt="">
+        <a class="nav-brand" href="<?= h(url('index.php')) ?>" aria-label="<?= h(tr('FacePaw, inicio')) ?>">
+            <?php include __DIR__ . '/facepaw-logo.php'; ?>
         </a>
 
-        <nav class="nav-desktop" aria-label="Navegación principal">
+        <nav class="nav-desktop" aria-label="<?= h(tr('Navegación principal')) ?>">
             <?php $navLink('index.php', 'Inicio', 'home', 'nav-desktop-link'); ?>
             <?php $navLink('reportar.php?tipo=perdida', 'Reportar pérdida', 'lost', 'nav-desktop-link'); ?>
             <?php $navLink('reportar.php?tipo=encontrada', 'Reportar hallazgo', 'found', 'nav-desktop-link'); ?>
@@ -48,12 +54,13 @@ $accountCurrent = in_array($currentPage, ['ingresar.php', 'registro.php', 'mis-r
         </nav>
 
         <div class="nav-account">
-            <button type="button" class="nav-control nav-theme" aria-label="Modo noche del menú" aria-pressed="true" hidden>
+            <?php include __DIR__ . '/selector-idioma.php'; ?>
+            <button type="button" class="nav-control nav-theme" aria-label="<?= h(tr('Modo noche del menú')) ?>" aria-pressed="true" hidden>
                 <span class="nav-theme-night"><?php $navIcon('moon'); ?></span>
                 <span class="nav-theme-day"><?php $navIcon('sun'); ?></span>
             </button>
             <?php if ($user): ?>
-                <?php $navLink('mi-cuenta.php', $user['nombre'], 'account', 'nav-account-link nav-account-name'); ?>
+                <?php $navLink('mi-cuenta.php', $user['nombre'], 'account', 'nav-account-link nav-account-name', null, false); ?>
                 <?php $navLink('salir.php', 'Salir', 'sign-out', 'nav-account-link nav-control', ''); ?>
             <?php else: ?>
                 <?php $navLink('ingresar.php', 'Ingresar', 'account', 'nav-account-link'); ?>
@@ -62,14 +69,14 @@ $accountCurrent = in_array($currentPage, ['ingresar.php', 'registro.php', 'mis-r
     </div>
 </header>
 
-<nav class="nav-dock" aria-label="Navegación principal">
+<nav class="nav-dock" aria-label="<?= h(tr('Navegación principal')) ?>">
     <div class="nav-dock-items">
         <?php $navLink('index.php', 'Inicio', 'home', 'nav-dock-item'); ?>
         <?php $navLink('mapa.php', 'Mapa', 'map', 'nav-dock-item'); ?>
         <details class="nav-dock-group" name="nav-dock">
             <summary class="nav-dock-item<?= $currentPage === 'reportar.php' ? ' is-current' : '' ?>">
                 <?php $navIcon('report'); ?>
-                <span>Reportar</span>
+                <span><?= h(tr('Reportar')) ?></span>
             </summary>
             <div class="nav-dock-panel">
                 <?php $navLink('reportar.php?tipo=perdida', 'Reportar pérdida', 'lost', 'nav-dock-link'); ?>
@@ -80,7 +87,7 @@ $accountCurrent = in_array($currentPage, ['ingresar.php', 'registro.php', 'mis-r
         <details class="nav-dock-group" name="nav-dock">
             <summary class="nav-dock-item<?= $accountCurrent ? ' is-current' : '' ?>">
                 <?php $navIcon('account'); ?>
-                <span>Cuenta</span>
+                <span><?= h(tr('Cuenta')) ?></span>
             </summary>
             <div class="nav-dock-panel">
                 <?php if ($user): ?>

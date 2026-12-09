@@ -1,6 +1,6 @@
-# PetLocate · En colaboración con Tupoint
+# FacePaw · En colaboración con Tupoint
 
-Aplicación PHP/MySQL para registrar mascotas perdidas o encontradas, buscar coincidencias por foto y revisar reportes en un mapa Leaflet. El análisis visual opcional usa FastAPI + CLIP con Python. PetLocate es el nombre de la plataforma; Tupoint participa como colaborador.
+Aplicación PHP/MySQL para registrar mascotas perdidas o encontradas, buscar coincidencias por foto y revisar reportes en un mapa Leaflet. El análisis visual opcional usa FastAPI + CLIP con Python. FacePaw cuenta con la colaboración de Tupoint.
 
 ## Estructura
 
@@ -28,17 +28,25 @@ Las páginas y recursos que antes estaban dentro de `public/` ahora están en la
 
 ## Adopciones
 
-1. Para una base existente, ejecuta `database/migrate-adopciones.sql` en la base de PetLocate. Las instalaciones nuevas ya incluyen esas tablas.
+1. Para una base existente, ejecuta `database/migrate-adopciones.sql` en la base de FacePaw. Las instalaciones nuevas ya incluyen esas tablas.
 2. En **Mi cuenta → Panel administrador → Clínicas**, crea el acceso con correo y contraseña inicial. También puedes vincular una cuenta activa de usuario dejando la contraseña vacía. Configura el nombre público y el WhatsApp con código de país, por ejemplo `51` para Perú.
 3. La veterinaria usa **Acceso para veterinarias** en el inicio de sesión para entrar al panel con su correo y contraseña. Puede cambiar la contraseña desde **Mi cuenta**. Las mascotas disponibles aparecen en portada y en el catálogo.
 4. El **Panel administrador** abre en **Estadísticas**. Desde **Mascotas** y **Adopciones** puedes moderar publicaciones y filtrarlas por clínica.
+
+## Campañas veterinarias
+
+En bases existentes, importa `database/migrate-campanas.sql`. Los esquemas de instalación nueva ya incluyen las tablas.
+
+En **Panel administrador → Campañas**, registra la entidad organizadora, los servicios y el afiche opcional. Agrega cada sede con su distrito, sector, horario y punto en el mapa. Elige **Publicada en el mapa** cuando los datos estén confirmados. El filtro **Campañas** muestra las sedes publicadas hasta la hora local de cierre.
 
 ## Activar el acceso con Google
 
 1. En Google Auth Platform, crea un cliente OAuth de tipo aplicación web y registra el retorno `http://localhost/tupoint-mascotas/google-callback.php` para XAMPP.
 2. Descarga el JSON del cliente OAuth. Con la configuración local de ejemplo, guarda el archivo como `C:/xampp/petlocate-google-client.json`, fuera de `htdocs`. En otras instalaciones, define `google_credentials_file` con la ruta privada y `google_redirect_uri` con la URL exacta del retorno. En un dominio público usa HTTPS.
-3. En una base existente, selecciona la base de PetLocate y ejecuta `database/migrate-google-login.sql` una vez. Las instalaciones nuevas ya incluyen estos campos en sus esquemas.
+3. En una base existente, selecciona la base de FacePaw y ejecuta `database/migrate-google-login.sql` una vez. Las instalaciones nuevas ya incluyen estos campos en sus esquemas.
 4. Abre `ingresar.php` y prueba **Continuar con Google**. Quienes ya tengan una cuenta con el mismo correo deben entrar con su contraseña y usar **Vincular Google** en **Mi cuenta**.
+
+Desde otro dispositivo en la misma red, abre FacePaw con la IP de la PC de XAMPP y mantén `base_url` como ruta (`/tupoint-mascotas`). Para una prueba por Wi‑Fi, usa una cuenta de FacePaw con correo y contraseña. Google requiere que la dirección desde la que se abre FacePaw coincida con la del retorno registrado. Para usar Google desde varios dispositivos, configura un dominio HTTPS accesible desde ellos y registra su URL de retorno.
 
 ## Activar análisis Python
 
@@ -46,9 +54,31 @@ En Windows, instala Python 3.10–3.12 y ejecuta `ia-service/instalar-ia.bat` un
 
 La configuración de ejemplo conecta PHP a `http://127.0.0.1:8000`. El servicio solo escucha en loopback; no lo expongas directamente a internet. En un servidor remoto instala el servicio en un host privado y configura `ai_url` y `ai_api_key` en el archivo de configuración.
 
-El botón de análisis sugiere especie, color, patrón, tipo de pelo y orejas. CLIP es una aproximación visual, no una identificación garantizada. La búsqueda compara embeddings de 512 dimensiones cuando están disponibles; los reportes viejos o sin embedding pueden usar una similitud local aproximada si GD está activa.
+Al elegir las fotos de un reporte, se analiza la primera para sugerir especie, color, patrón, tipo de pelo y orejas. La búsqueda comienza al elegir la foto y filtra por la especie si la detecta con suficiente confianza. Cuando la especie queda sin confirmar, exige un parecido visual mayor. Las tarjetas muestran el porcentaje de parecido y reservan el 100 % para archivos idénticos, que se reconocen aunque el reporte no tenga un embedding. Las coincidencias requieren confirmación humana.
+
+El reconocimiento especializado de perros y gatos usa RF-DETR Nano para recortar la mascota y `pet-recognition-small` para compararla. Instala las dependencias de `ia-service/requirements.txt`, ejecuta `python ia-service/instalar-identidad.py` con ese mismo entorno de Python y reinicia la IA. En una base existente, importa `database/migrate-identidad-fotos.sql`.
+
+Con la IA activa, ejecuta `php app/reindexar-fotos.php` para calcular los vectores pendientes de los reportes activos. En XAMPP puedes usar `C:\xampp\php\php.exe`. Las fotos que todavía no tengan un vector especializado se comparan con su vector CLIP.
+
+## Evaluar la búsqueda por foto
+
+Con la IA activa y la extensión PDO SQLite de PHP, ejecuta `php app/evaluar-busqueda.php conjunto.json`. Añade `--clip` para probar con CLIP solo. Usa IDs anónimos por mascota y rutas relativas al archivo JSON. El evaluador compara las consultas con la galería en memoria y devuelve los aciertos entre los primeros resultados, las búsquedas sin coincidencia que devolvieron resultados y el tiempo por consulta.
+
+```json
+{
+  "galeria": [{"id": "perro-01", "especie": "Perro", "fotos": ["galeria/perro-01-frente.jpg"]}],
+  "consultas": [
+    {"foto": "consultas/perro-01-recorte.jpg", "tipo": "misma_imagen", "esperada": "perro-01"},
+    {"foto": "consultas/perro-01-perfil.jpg", "tipo": "otra_foto", "esperada": "perro-01"},
+    {"foto": "consultas/perro-02-frente.jpg", "tipo": "sin_coincidencia"}
+  ]
+}
+```
+
+Clasifica cada recorte o copia de una foto como `misma_imagen`. Reserva `otra_foto` para una toma diferente de la misma mascota. Conserva el conjunto y sus imágenes fuera del repositorio.
 
 ## Seguridad y límites
+
 
 - No publiques `config.php`, `database/`, `ia-service/` ni el entorno `.venv`.
 - Para cPanel compartido, sube solo los directorios necesarios al document root y mantén el código de configuración fuera de él.

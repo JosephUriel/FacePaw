@@ -28,7 +28,6 @@
   color: var(--admin-ink);
 }
 .admin-brand { display: grid; gap: .15rem; padding: 0 .625rem; }
-.admin-brand strong { color: var(--admin-ink); font-size: 1.55rem; font-weight: 850; letter-spacing: -.055em; }
 .admin-brand span { color: var(--admin-muted); font-size: .8rem; }
 .admin-menu { display: grid; gap: .375rem; }
 .admin-menu a {
@@ -254,7 +253,6 @@
     padding: calc(.85rem + env(safe-area-inset-top, 0px)) max(.75rem, env(safe-area-inset-right, 0px)) .55rem max(.75rem, env(safe-area-inset-left, 0px));
   }
   .admin-brand { display: flex; flex-wrap: wrap; align-items: baseline; gap: .5rem; padding-inline: .2rem; }
-  .admin-brand strong { font-size: 1.25rem; }
   .admin-menu {
     position: fixed;
     z-index: 1000;

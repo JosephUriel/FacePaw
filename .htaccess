@@ -1,4 +1,9 @@
-Options -Indexes
+Options -Indexes -MultiViews
+
+RewriteEngine On
+RewriteCond %{REQUEST_FILENAME} !-f
+RewriteCond %{REQUEST_FILENAME} !-d
+RewriteRule ^[a-z][a-z0-9-]*(/[1-9][0-9]*)?/?$ router.php [END]
 
 # Bloquea archivos de configuración, documentación y metadatos del proyecto.
 <FilesMatch "^(README\.md|php-lint\.txt|requirements\.txt|config\.php|.*\.bat)$">

@@ -4,7 +4,7 @@ const zonaEstado = document.getElementById('zona-estado');
 zonaForm.addEventListener('submit', event => {
     event.preventDefault();
     if (!navigator.geolocation || !window.isSecureContext) {
-        zonaEstado.textContent = 'La ubicación requiere HTTPS o abrir PetLocate en localhost.';
+        zonaEstado.textContent = 'La ubicación requiere HTTPS o abrir FacePaw en localhost.';
         return;
     }
 

@@ -7,7 +7,8 @@ $destination = $_GET['destino'] ?? '';
 $vetLogin = $destination === 'veterinaria';
 $error = $vetLogin ? '' : ($_SESSION['google_login_error'] ?? '');
 if (!$vetLogin) unset($_SESSION['google_login_error']);
-$googleReady = !$vetLogin && google_oauth_settings() !== null;
+$googleSettings = $vetLogin ? null : google_oauth_settings();
+$googleReady = $googleSettings !== null && google_oauth_web_origin_matches($googleSettings['redirect_uri']);
 $correo = '';
 
 if ($_SERVER['REQUEST_METHOD'] === 'POST') {
@@ -45,14 +46,14 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 }
 ?>
 <!doctype html>
-<html lang="es">
+<html lang="<?= h(idioma()) ?>">
 <head>
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
-    <title><?= $vetLogin ? 'Acceso para veterinarias' : 'Iniciar sesión' ?> · PetLocate</title>
+    <title><?= $vetLogin ? h(tr('Acceso para veterinarias')) : h(tr('Iniciar sesión')) ?> · FacePaw</title>
     <link rel="stylesheet" href="<?= h(url('assets/app.css?v=20261106-black')) ?>">
     <link rel="stylesheet" href="<?= h(url('assets/ingresar.css?v=20261123-google-icono')) ?>">
-    <script src="<?= h(url('assets/pages/ingresar.js')) ?>" defer></script>
+    <script src="<?= h(url('assets/pages/ingresar.js?v=20261207-idiomas')) ?>" defer></script>
 </head>
 <body class="refined-page login-page">
 
@@ -65,32 +66,32 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         <section class="login-panel" aria-labelledby="login-title">
             <div class="login-content">
                 <div class="login-heading">
-                    <h1 id="login-title"><?= $vetLogin ? 'Acceso para veterinarias' : 'Inicia sesión' ?></h1>
-                    <p><?= $vetLogin ? 'Ingresa con el correo y la contraseña de tu veterinaria para gestionar adopciones.' : 'Accede a tu cuenta para publicar y gestionar tus reportes.' ?></p>
+                    <h1 id="login-title"><?= $vetLogin ? h(tr('Acceso para veterinarias')) : h(tr('Inicia sesión')) ?></h1>
+                    <p><?= $vetLogin ? h(tr('Ingresa con el correo y la contraseña de tu veterinaria para gestionar adopciones.')) : h(tr('Accede a tu cuenta para publicar y gestionar tus reportes.')) ?></p>
                 </div>
 
                 <?php if ($error): ?>
-                    <div class="alert error login-error" id="login-error" role="alert"><?= h($error) ?></div>
+                    <div class="alert error login-error" id="login-error" role="alert"><?= h(tr($error)) ?></div>
                 <?php endif; ?>
 
                 <form class="login-form" method="post"<?= $error ? ' aria-describedby="login-error"' : '' ?>>
                     <input type="hidden" name="csrf" value="<?= h(csrf_token()) ?>">
 
                     <div class="field">
-                        <label for="correo">Correo electrónico</label>
+                        <label for="correo"><?= h(tr('Correo electrónico')) ?></label>
                         <input type="email" id="correo" name="correo" value="<?= h($correo) ?>" placeholder="nombre@ejemplo.com" autocomplete="username" autocapitalize="none" spellcheck="false" required>
                     </div>
 
                     <div class="field">
-                        <label for="password">Contraseña</label>
+                        <label for="password"><?= h(tr('Contraseña')) ?></label>
                         <div class="login-password">
                             <input type="password" id="password" name="password" autocomplete="current-password" required>
-                            <button type="button" class="login-password-toggle" aria-controls="password" hidden>Mostrar</button>
+                            <button type="button" class="login-password-toggle" aria-controls="password" data-hide-label="<?= h(tr('Ocultar')) ?>" hidden><?= h(tr('Mostrar')) ?></button>
                         </div>
                     </div>
 
                     <button class="auth-submit login-submit" type="submit">
-                        Iniciar sesión <span aria-hidden="true">→</span>
+                        <?= h(tr('Iniciar sesión')) ?> <span aria-hidden="true">→</span>
                     </button>
                 </form>
 
@@ -100,16 +101,18 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                         <input type="hidden" name="destino" value="<?= ($_GET['destino'] ?? '') === 'cuenta' ? 'cuenta' : '' ?>">
                         <button type="submit" class="login-google-button">
                             <img src="<?= h(url('assets/google-g.png')) ?>" alt="" width="200" height="204">
-                            <span>Continuar con Google</span>
+                            <span><?= h(tr('Continuar con Google')) ?></span>
                         </button>
                     </form>
+                <?php elseif ($googleSettings !== null): ?>
+                    <p class="login-signup"><?= h(tr('Google no está disponible en esta dirección. Puedes entrar con tu correo y contraseña de FacePaw.')) ?></p>
                 <?php endif; ?>
 
                 <?php if ($vetLogin): ?>
-                    <p class="login-signup"><a href="<?= h(url('ingresar.php')) ?>">Volver al acceso general</a></p>
+                    <p class="login-signup"><a href="<?= h(url('ingresar.php')) ?>"><?= h(tr('Volver al acceso general')) ?></a></p>
                 <?php else: ?>
-                    <p class="login-signup">¿Aún no tienes cuenta? <a href="<?= h(url('registro.php')) ?>">Crea una cuenta</a></p>
-                    <p class="login-signup"><a href="<?= h(url('ingresar.php?destino=veterinaria')) ?>">Acceso para veterinarias</a></p>
+                    <p class="login-signup"><?= h(tr('¿Aún no tienes cuenta?')) ?> <a href="<?= h(url('registro.php')) ?>"><?= h(tr('Crea una cuenta')) ?></a></p>
+                    <p class="login-signup"><a href="<?= h(url('ingresar.php?destino=veterinaria')) ?>"><?= h(tr('Acceso para veterinarias')) ?></a></p>
                 <?php endif; ?>
             </div>
         </section>

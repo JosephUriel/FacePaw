@@ -21,7 +21,8 @@ $error = '';
 $saved = $_SESSION['cuenta_guardada'] ?? null;
 unset($_SESSION['cuenta_guardada']);
 $profile = null;
-$googleReady = google_oauth_settings() !== null;
+$googleSettings = google_oauth_settings();
+$googleReady = $googleSettings !== null && google_oauth_web_origin_matches($googleSettings['redirect_uri']);
 $googleAccountError = $_SESSION['google_account_error'] ?? '';
 $googleAccountSaved = !empty($_SESSION['google_account_saved']);
 unset($_SESSION['google_account_error'], $_SESSION['google_account_saved']);
@@ -149,11 +150,11 @@ if ($profile) {
 }
 ?>
 <!doctype html>
-<html lang="es">
+<html lang="<?= h(idioma()) ?>">
 <head>
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
-    <title>Mi cuenta · PetLocate</title>
+    <title><?= h(tr('Mi cuenta · FacePaw')) ?></title>
     <link rel="stylesheet" href="<?= h(url('assets/app.css?v=20261106-black')) ?>">
     <link rel="stylesheet" href="<?= h(url('assets/pages/cuenta.css?v=20261127-layout')) ?>">
 </head>
@@ -163,21 +164,21 @@ if ($profile) {
 
 <main class="wrap account-page">
     <div class="page-title">
-        <h1>Mi cuenta</h1>
+        <h1><?= h(tr('Mi cuenta')) ?></h1>
         <p class="sub">Actualiza tus datos personales y de inicio de sesión.</p>
     </div>
 
     <nav class="account-shortcuts" aria-label="Accesos de Mi cuenta">
-        <a class="account-shortcut" href="<?= h(url('alertas.php')) ?>"><span>Alertas por ubicación</span><span class="account-shortcut-arrow" aria-hidden="true">↗</span></a>
+        <a class="account-shortcut" href="<?= h(url('alertas.php')) ?>"><span><?= h(tr('Alertas por ubicación')) ?></span><span class="account-shortcut-arrow" aria-hidden="true">↗</span></a>
         <?php if (($profile['rol'] ?? '') === 'admin'): ?>
             <a class="account-shortcut account-shortcut-primary" href="<?= h(url('admin.php')) ?>"><span>Panel administrador</span><span class="account-shortcut-arrow" aria-hidden="true">↗</span></a>
             <a class="account-shortcut" href="<?= h(url('veterinarias.php')) ?>"><span>Administrar veterinarias</span><span class="account-shortcut-arrow" aria-hidden="true">↗</span></a>
         <?php endif; ?>
         <?php if ($adoptionPanel): ?>
-            <a class="account-shortcut" href="<?= h(url('panel-adopciones.php')) ?>"><span>Panel de adopciones</span><span class="account-shortcut-arrow" aria-hidden="true">↗</span></a>
+            <a class="account-shortcut" href="<?= h(url('panel-adopciones.php')) ?>"><span><?= h(tr('Panel de adopciones')) ?></span><span class="account-shortcut-arrow" aria-hidden="true">↗</span></a>
         <?php endif; ?>
         <?php if (!empty($profile['password_hash'])): ?>
-            <a class="account-shortcut" href="#cambiar-contrasena"><span>Cambiar contraseña</span><span class="account-shortcut-arrow" aria-hidden="true">↓</span></a>
+            <a class="account-shortcut" href="#cambiar-contrasena"><span><?= h(tr('Cambiar contraseña')) ?></span><span class="account-shortcut-arrow" aria-hidden="true">↓</span></a>
         <?php endif; ?>
     </nav>
 
@@ -194,7 +195,7 @@ if ($profile) {
             <input type="hidden" name="csrf" value="<?= h(csrf_token()) ?>">
 
             <div class="field">
-                <label for="nombre">Nombre completo</label>
+                <label for="nombre"><?= h(tr('Nombre completo')) ?></label>
                 <input id="nombre" name="nombre" value="<?= h($nombre) ?>" autocomplete="name" maxlength="120" required>
             </div>
 
@@ -206,27 +207,27 @@ if ($profile) {
             <?php endif; ?>
 
             <div class="field">
-                <label for="correo">Correo electrónico</label>
+                <label for="correo"><?= h(tr('Correo electrónico')) ?></label>
                 <input type="email" id="correo" name="correo" value="<?= h($correo) ?>" autocomplete="username" autocapitalize="none" spellcheck="false" maxlength="190"<?= $profile['password_hash'] ? ' required' : ' readonly' ?>>
             </div>
 
             <?php if ($profile['password_hash']): ?>
                 <div class="field">
-                    <label for="password_actual">Contraseña actual</label>
+                    <label for="password_actual"><?= h(tr('Contraseña actual')) ?></label>
                     <input type="password" id="password_actual" name="password_actual" autocomplete="current-password" aria-describedby="account-password-help">
                     <small id="account-password-help">Complétala solo si cambias el correo electrónico.</small>
                 </div>
             <?php endif; ?>
 
             <div class="account-actions">
-                <button type="submit" class="ui-button ui-button-primary">Guardar cambios</button>
-                <a class="ui-button ui-button-outline" href="<?= h(url('mis-reportes.php')) ?>">Mis reportes</a>
+                <button type="submit" class="ui-button ui-button-primary"><?= h(tr('Guardar cambios')) ?></button>
+                <a class="ui-button ui-button-outline" href="<?= h(url('mis-reportes.php')) ?>"><?= h(tr('Mis reportes')) ?></a>
             </div>
         </form>
 
         <?php if ($profile['password_hash']): ?>
             <form id="cambiar-contrasena" class="form-card account-form" tabindex="-1" method="post" action="<?= h(url('mi-cuenta.php#cambiar-contrasena')) ?>" aria-labelledby="account-security-title">
-                <h2 id="account-security-title">Cambiar contraseña</h2>
+                <h2 id="account-security-title"><?= h(tr('Cambiar contraseña')) ?></h2>
                 <input type="hidden" name="csrf" value="<?= h(csrf_token()) ?>">
                 <input type="hidden" name="accion" value="password">
 
@@ -237,12 +238,12 @@ if ($profile) {
                 <?php endif; ?>
 
                 <div class="field">
-                    <label for="password_cambio_actual">Contraseña actual</label>
+                    <label for="password_cambio_actual"><?= h(tr('Contraseña actual')) ?></label>
                     <input type="password" id="password_cambio_actual" name="password_cambio_actual" autocomplete="current-password" required>
                 </div>
 
                 <div class="field">
-                    <label for="password_nueva">Nueva contraseña</label>
+                    <label for="password_nueva"><?= h(tr('Nueva contraseña')) ?></label>
                     <input type="password" id="password_nueva" name="password_nueva" autocomplete="new-password" aria-describedby="new-password-help" minlength="8" required>
                     <small id="new-password-help">Usa al menos 8 caracteres, con letras y números.</small>
                 </div>
@@ -253,12 +254,12 @@ if ($profile) {
                 </div>
 
                 <div class="account-actions">
-                    <button type="submit" class="ui-button ui-button-primary">Actualizar contraseña</button>
+                    <button type="submit" class="ui-button ui-button-primary"><?= h(tr('Actualizar contraseña')) ?></button>
                 </div>
             </form>
         <?php endif; ?>
 
-        <?php if ($googleReady || $googleAccountError || !empty($profile['google_subject'])): ?>
+        <?php if ($googleSettings !== null || $googleAccountError || !empty($profile['google_subject'])): ?>
             <section id="cuenta-google" class="form-card account-form" aria-labelledby="account-google-title">
                 <h2 id="account-google-title">Acceso con Google</h2>
 
@@ -268,7 +269,9 @@ if ($profile) {
                     <div class="alert" role="status">Vinculamos tu cuenta a Google.</div>
                 <?php endif; ?>
 
-                <?php if (!empty($profile['google_subject'])): ?>
+                <?php if ($googleSettings !== null && !$googleReady): ?>
+                    <p>El acceso con Google no está disponible en esta dirección.</p>
+                <?php elseif (!empty($profile['google_subject'])): ?>
                     <p>Ya puedes usar Google para iniciar sesión en esta cuenta.</p>
                 <?php elseif ($googleReady): ?>
                     <form class="account-google-form" method="post" action="<?= h(url('google-callback.php')) ?>">
@@ -276,9 +279,9 @@ if ($profile) {
                         <input type="hidden" name="accion" value="vincular">
 
                         <div class="field">
-                            <label for="password_google">Contraseña actual de PetLocate</label>
+                            <label for="password_google">Contraseña actual de FacePaw</label>
                             <input type="password" id="password_google" name="password_google" autocomplete="current-password" aria-describedby="google-link-help" required>
-                            <small id="google-link-help">Al continuar, elige en Google el mismo correo que usas en PetLocate.</small>
+                            <small id="google-link-help">Al continuar, elige en Google el mismo correo que usas en FacePaw.</small>
                         </div>
 
                         <div class="account-actions">

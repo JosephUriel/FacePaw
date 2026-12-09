@@ -48,6 +48,13 @@ CREATE TABLE IF NOT EXISTS fotos (
  CONSTRAINT fk_fotos_reporte FOREIGN KEY(reporte_id) REFERENCES reportes(id) ON DELETE CASCADE,
  INDEX idx_fotos_reporte(reporte_id)
 ) ENGINE=InnoDB;
+CREATE TABLE IF NOT EXISTS fotos_identidad (
+ foto_id BIGINT UNSIGNED NOT NULL,
+ modelo VARCHAR(80) CHARACTER SET ascii COLLATE ascii_bin NOT NULL,
+ embedding LONGTEXT NOT NULL,
+ PRIMARY KEY (foto_id, modelo),
+ CONSTRAINT fk_fotos_identidad_foto FOREIGN KEY(foto_id) REFERENCES fotos(id) ON DELETE CASCADE
+) ENGINE=InnoDB;
 CREATE TABLE IF NOT EXISTS coincidencias (
  id BIGINT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
  reporte_perdido_id BIGINT UNSIGNED NOT NULL,
@@ -93,4 +100,27 @@ CREATE TABLE IF NOT EXISTS adopciones (
  CONSTRAINT fk_adopcion_veterinaria FOREIGN KEY (veterinaria_id) REFERENCES veterinarias(usuario_id),
  INDEX idx_adopciones_publicas (estado, creado_en, id),
  INDEX idx_adopciones_veterinaria (veterinaria_id, id)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
+
+CREATE TABLE IF NOT EXISTS campanas_veterinarias (
+ id INT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
+ titulo VARCHAR(160) NOT NULL,
+ organizador VARCHAR(160) NOT NULL,
+ servicios VARCHAR(600) NOT NULL,
+ afiche VARCHAR(255) DEFAULT NULL,
+ publicada TINYINT(1) NOT NULL DEFAULT 0
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
+
+CREATE TABLE IF NOT EXISTS campanas_sedes (
+ id INT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
+ campana_id INT UNSIGNED NOT NULL,
+ distrito VARCHAR(100) NOT NULL,
+ sector VARCHAR(100) NOT NULL,
+ lugar VARCHAR(180) NOT NULL,
+ latitud DECIMAL(10,7) NOT NULL,
+ longitud DECIMAL(10,7) NOT NULL,
+ inicio DATETIME NOT NULL,
+ fin DATETIME NOT NULL,
+ FOREIGN KEY (campana_id) REFERENCES campanas_veterinarias(id) ON DELETE CASCADE,
+ INDEX idx_campanas_sedes_fin (fin, inicio)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;

@@ -87,53 +87,55 @@ if ($clinic) {
 }
 ?>
 <!doctype html>
-<html lang="es">
+<html lang="<?= h(idioma()) ?>">
 <head>
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
-    <title>Panel de adopciones · PetLocate</title>
+    <title><?= h(tr('Panel de adopciones · FacePaw')) ?></title>
     <link rel="stylesheet" href="<?= h(url('assets/app.css?v=20261106-black')) ?>">
     <link rel="stylesheet" href="<?= h(url('assets/pages/adopciones.css?v=1')) ?>">
+    <link rel="stylesheet" href="<?= h(url('assets/pages/forms.css?v=20261129-picker')) ?>">
+    <script src="<?= h(url('assets/photo-picker.js?v=20261207-idiomas')) ?>" defer></script>
 </head>
 <body class="refined-page">
 <?php include __DIR__ . '/partials/nav.php'; ?>
 <main class="wrap adoption-panel">
     <div class="page-title adoption-heading">
         <div>
-            <h1>Panel de adopciones</h1>
+            <h1><?= h(tr('Panel de adopciones')) ?></h1>
             <?php if ($clinic): ?><p class="sub"><?= h($clinic['nombre']) ?></p><?php endif; ?>
         </div>
-        <a class="ui-button ui-button-outline" href="<?= h(url('adopciones.php')) ?>">Ver adopciones</a>
+        <a class="ui-button ui-button-outline" href="<?= h(url('adopciones.php')) ?>"><?= h(tr('Ver adopciones')) ?></a>
     </div>
 
     <?php if (!$clinic): ?>
-        <p class="alert">El administrador de PetLocate debe habilitar tu cuenta como veterinaria para que puedas publicar.</p>
+        <p class="alert">El administrador de FacePaw debe habilitar tu cuenta como veterinaria para que puedas publicar.</p>
     <?php else: ?>
         <?php if ($error): ?><div class="alert error" role="alert"><?= h($error) ?></div><?php endif; ?>
         <?php if ($message): ?><div class="alert" role="status"><?= h($message) ?></div><?php endif; ?>
 
         <form class="form-card adoption-form" method="post" enctype="multipart/form-data">
-            <h2>Publicar mascota en adopción</h2>
+            <h2><?= h(tr('Publicar mascota en adopción')) ?></h2>
             <input type="hidden" name="csrf" value="<?= h(csrf_token()) ?>">
             <input type="hidden" name="accion" value="publicar">
 
             <div class="field">
-                <label for="nombre">Nombre de la mascota</label>
+                <label for="nombre"><?= h(tr('Nombre de la mascota')) ?></label>
                 <input id="nombre" name="nombre" value="<?= h($fields['nombre']) ?>" required maxlength="100">
             </div>
 
             <div class="adoption-form-grid">
                 <div class="field">
-                    <label for="especie">Especie</label>
+                    <label for="especie"><?= h(tr('Especie')) ?></label>
                     <select id="especie" name="especie" required>
-                        <option value="">Selecciona</option>
+                        <option value=""><?= h(tr('Selecciona')) ?></option>
                         <?php foreach ($species as $value): ?>
                             <option<?= $fields['especie'] === $value ? ' selected' : '' ?>><?= h($value) ?></option>
                         <?php endforeach; ?>
                     </select>
                 </div>
                 <div class="field">
-                    <label for="sexo">Sexo</label>
+                    <label for="sexo"><?= h(tr('Sexo')) ?></label>
                     <select id="sexo" name="sexo" required>
                         <?php foreach ($sexes as $value): ?>
                             <option<?= $fields['sexo'] === $value ? ' selected' : '' ?>><?= h($value) ?></option>
@@ -143,25 +145,24 @@ if ($clinic) {
             </div>
 
             <div class="field">
-                <label for="edad">Edad aproximada (opcional)</label>
+                <label for="edad"><?= h(tr('Edad aproximada (opcional)')) ?></label>
                 <input id="edad" name="edad" value="<?= h($fields['edad']) ?>" maxlength="50" placeholder="Ej. 2 años">
             </div>
             <div class="field">
-                <label for="descripcion">Descripción</label>
+                <label for="descripcion"><?= h(tr('Descripción')) ?></label>
                 <textarea id="descripcion" name="descripcion" maxlength="1200" required><?= h($fields['descripcion']) ?></textarea>
             </div>
-            <div class="field">
-                <label for="foto">Foto de la mascota</label>
-                <input type="file" id="foto" name="foto" accept="image/jpeg,image/png,image/webp,image/gif" required aria-describedby="adoption-photo-limit">
-                <small id="adoption-photo-limit">Máximo 8 MB.</small>
-            </div>
+            <?php
+            $photoPicker = ['id' => 'foto', 'name' => 'foto'];
+            include __DIR__ . '/partials/photo-picker.php';
+            ?>
             <div class="adoption-actions">
-                <button class="ui-button ui-button-primary" type="submit">Publicar adopción</button>
+                <button class="ui-button ui-button-primary" type="submit"><?= h(tr('Publicar adopción')) ?></button>
             </div>
         </form>
 
         <section aria-labelledby="my-adoptions-title">
-            <h2 id="my-adoptions-title">Mis publicaciones de adopción</h2>
+            <h2 id="my-adoptions-title"><?= h(tr('Mis publicaciones de adopción')) ?></h2>
             <div class="adoption-records">
                 <?php if (!$records): ?>
                     <p class="adoption-empty">Aún no has publicado mascotas en adopción.</p>
@@ -181,7 +182,7 @@ if ($clinic) {
                                     <option value="<?= h($key) ?>"<?= $record['estado'] === $key ? ' selected' : '' ?>><?= h($label) ?></option>
                                 <?php endforeach; ?>
                             </select>
-                            <button class="ui-button ui-button-outline" type="submit">Guardar estado</button>
+                            <button class="ui-button ui-button-outline" type="submit"><?= h(tr('Guardar estado')) ?></button>
                         </form>
                     </article>
                 <?php endforeach; ?>

@@ -1,4 +1,4 @@
-# Publicar PetLocate en cPanel
+# Publicar FacePaw en cPanel
 
 ## Antes de empezar
 

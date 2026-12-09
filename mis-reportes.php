@@ -41,11 +41,11 @@ try {
 }
 ?>
 <!doctype html>
-<html lang="es">
+<html lang="<?= h(idioma()) ?>">
 <head>
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
-    <title>Mis reportes</title>
+    <title><?= h(tr('Mis reportes')) ?></title>
     <link rel="stylesheet" href="<?= h(url('assets/app.css?v=20261106-black')) ?>">
     <link rel="stylesheet" href="<?= h(url('assets/pages/mis-reportes.css?v=20261123-acciones')) ?>">
 </head>
@@ -55,7 +55,7 @@ try {
 
 <main class="wrap my-reports-page">
     <div class="page-title my-reports-heading">
-        <div><span class="eyebrow">TU ESPACIO EN PETLOCATE</span><h1>Mis reportes</h1><p class="sub">Cada publicación es una oportunidad de volver a casa.</p></div>
+        <div><span class="eyebrow"><?= h(tr('TU ESPACIO EN FACEPAW')) ?></span><h1><?= h(tr('Mis reportes')) ?></h1><p class="sub"><?= h(tr('Cada publicación es una oportunidad de volver a casa.')) ?></p></div>
         <a class="ui-button ui-button-primary" href="<?= h(url('reportar.php?tipo=perdida')) ?>"><span aria-hidden="true">＋</span> Nuevo reporte</a>
     </div>
     <?php if ($msg): ?><div class="alert" role="status"><?= h($msg) ?></div><?php endif; ?>
@@ -96,9 +96,9 @@ try {
                     </div>
                     <form method="post" class="my-reports-actions">
                         <input type="hidden" name="csrf" value="<?= h(csrf_token()) ?>"><input type="hidden" name="id" value="<?= (int) $r['id'] ?>">
-                        <?php if ($r['estado'] === 'activo'): ?><button class="ui-button ui-button-success" name="action" value="recuperada"><span aria-hidden="true">♡</span> Ya está en casa</button><?php endif; ?>
+                        <?php if ($r['estado'] === 'activo'): ?><button class="ui-button ui-button-success" name="action" value="recuperada"><span aria-hidden="true">♡</span> <?= h(tr('Ya está en casa')) ?></button><?php endif; ?>
                         <details class="report-more"><summary>Administrar reporte <span aria-hidden="true">＋</span></summary><div class="my-report-action-row">
-                            <?php if ($r['estado'] === 'activo'): ?><button class="ui-button ui-button-outline" name="action" value="cerrar" data-confirm="¿Cerrar este reporte? Dejará de aparecer como activo.">Cerrar reporte</button><?php endif; ?>
+                            <?php if ($r['estado'] === 'activo'): ?><button class="ui-button ui-button-outline" name="action" value="cerrar" data-confirm="¿Cerrar este reporte? Dejará de aparecer como activo."><?= h(tr('Cerrar reporte')) ?></button><?php endif; ?>
                             <?php if ($r['estado'] !== 'oculto'): ?><button class="report-hide-button" name="action" value="eliminar" data-confirm="¿Ocultar este reporte de las publicaciones públicas?">Ocultar publicación</button><?php else: ?><p>Esta publicación está oculta.</p><?php endif; ?>
                         </div></details>
                     </form>

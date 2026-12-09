@@ -34,11 +34,6 @@
   display: inline-flex;
   align-items: center;
   min-height: 44px;
-  color: var(--footer-text);
-  font-size: clamp(2.2rem, 5vw, 3.6rem);
-  font-weight: 900;
-  line-height: 1.05;
-  letter-spacing: -.065em;
 }
 
 .site-footer-illustration {

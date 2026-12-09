@@ -14,6 +14,7 @@ function google_login_error(string $message, string $destination, bool $linking 
 }
 
 $settings = google_oauth_settings();
+$googleReady = $settings !== null && google_oauth_web_origin_matches($settings['redirect_uri']);
 
 if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     csrf_check(403);
@@ -31,6 +32,9 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     }
     if (!$settings) {
         google_login_error('El acceso con Google todavía no está configurado.', $destination, $linking);
+    }
+    if (!$googleReady) {
+        google_login_error('El acceso con Google no está disponible en esta dirección.', $destination, $linking);
     }
 
     $account = null;
@@ -65,7 +69,7 @@ unset($_SESSION['google_oauth_flow']);
 $destination = $flow['destination'];
 $linking = $flow['account_id'] !== null;
 $activeUserId = logged_user()['id'] ?? null;
-if (!$settings || $flow['expires'] < time()
+if (!$googleReady || $flow['expires'] < time()
     || ($linking ? (int) $activeUserId !== $flow['account_id'] : $activeUserId !== null)) {
     google_login_error('El acceso con Google expiró o cambió tu sesión. Inténtalo de nuevo.', $destination, $linking);
 }
@@ -89,7 +93,7 @@ try {
         $account = $query->fetch();
         if (!$account || strcasecmp($account['correo'], $identity['email']) !== 0
             || !$account['password_hash'] || !hash_equals($flow['password_fingerprint'], hash('sha256', $account['password_hash']))) {
-            google_login_error('Elige en Google el mismo correo de tu cuenta PetLocate y vuelve a intentarlo.', $destination, true);
+            google_login_error('Elige en Google el mismo correo de tu cuenta FacePaw y vuelve a intentarlo.', $destination, true);
         }
 
         $update = $pdo->prepare('UPDATE usuarios SET google_subject = ? WHERE id = ? AND activo = 1 AND google_subject IS NULL AND correo = ? AND BINARY password_hash = ?');
@@ -117,11 +121,11 @@ try {
         $query->execute([$identity['subject']]);
         $account = $query->fetch();
         if (!$account) {
-            google_login_error('Ese correo ya tiene una cuenta en PetLocate. Inicia sesión con tu contraseña y vincula Google desde Mi cuenta.', $destination);
+            google_login_error('Ese correo ya tiene una cuenta en FacePaw. Inicia sesión con tu contraseña y vincula Google desde Mi cuenta.', $destination);
         }
     }
     if (!(int) $account['activo']) {
-        google_login_error('Tu cuenta de PetLocate no está activa.', $destination);
+        google_login_error('Tu cuenta de FacePaw no está activa.', $destination);
     }
 } catch (PDOException $e) {
     $message = $linking && (int) ($e->errorInfo[1] ?? 0) === 1062

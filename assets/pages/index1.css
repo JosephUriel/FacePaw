@@ -1,2 +1,1 @@
 @layer base{html,body{margin:0;padding:0;}body{overscroll-behavior:none;}main>:first-child{margin-top:0!important;}main>:last-child{margin-bottom:0!important;}}::-webkit-scrollbar{display:none;}
-.legacy-map-background { background-image:url('https://lh3.googleusercontent.com/aida-public/AB6AXuBv_yq-fRGUUP113Qiiudt11ubQ7D7OJJ1czuh9KPzJrGLInXdPPWgviRJPYH_J7fW0fvVoFtmZDxBdWJzIKQf5zCv_XSCvpwkiTj-HjDoQp6P2_zpVv1hep_8ilMFp2ikCvNlmv-8yR2wGMkl3dj17m70P3x-g0L_Llwvw_rvbw7lVAL60TH8YqGR9GT9Tmh2TmHQ4KrwKiR72ViPF1mmaK7J3tL8BgvphjluPmDbB'); }

@@ -33,11 +33,11 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 }
 ?>
 <!doctype html>
-<html lang="es">
+<html lang="<?= h(idioma()) ?>">
 <head>
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
-    <title>Crear cuenta</title>
+    <title><?= h(tr('Crear cuenta')) ?></title>
     <link rel="stylesheet" href="<?= h(url('assets/app.css?v=20261106-black')) ?>">
     <link rel="stylesheet" href="<?= h(url('assets/ingresar.css')) ?>">
 </head>
@@ -47,34 +47,34 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 
 <main class="wrap">
     <div class="page-title">
-        <h1>Crea tu cuenta</h1>
-        <p class="sub">Tus datos de contacto no se muestran públicamente.</p>
+        <h1><?= h(tr('Crea tu cuenta')) ?></h1>
+        <p class="sub"><?= h(tr('Tus datos de contacto no se muestran públicamente.')) ?></p>
     </div>
 
     <div class="form-card auth-card auth-card-register">
         <?php if ($error): ?>
-            <div class="alert error"><?= h($error) ?></div>
+            <div class="alert error"><?= h(tr($error)) ?></div>
         <?php endif; ?>
 
         <form method="post">
             <input type="hidden" name="csrf" value="<?= h(csrf_token()) ?>">
 
             <div class="field">
-                <label for="nombre">Nombre completo</label>
+                <label for="nombre"><?= h(tr('Nombre completo')) ?></label>
                 <input id="nombre" name="nombre" required maxlength="120">
             </div>
 
             <div class="field">
-                <label for="correo">Correo</label>
+                <label for="correo"><?= h(tr('Correo')) ?></label>
                 <input id="correo" type="email" name="correo" required>
             </div>
 
             <div class="field">
-                <label for="password">Contraseña (mínimo 8 caracteres)</label>
+                <label for="password"><?= h(tr('Contraseña (mínimo 8 caracteres)')) ?></label>
                 <input id="password" type="password" name="password" minlength="8" required autocomplete="new-password">
             </div>
 
-            <button class="auth-submit">Crear cuenta</button>
+            <button class="auth-submit"><?= h(tr('Crear cuenta')) ?></button>
         </form>
     </div>
 </main>

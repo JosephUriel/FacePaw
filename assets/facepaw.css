@@ -1,0 +1,48 @@
+.facepaw-logo {
+  --facepaw-name-color: #081b32;
+  --facepaw-tagline-color: #176884;
+  display: inline-grid;
+  justify-items: start;
+  gap: .2rem;
+  white-space: nowrap;
+}
+
+.facepaw-logo .facepaw-name {
+  display: inline-flex;
+  align-items: flex-start;
+  gap: 7px;
+  color: var(--facepaw-name-color);
+  font: italic 900 2rem/1 Inter, system-ui, sans-serif;
+  letter-spacing: -.065em;
+}
+
+.facepaw-pin {
+  flex: none;
+  width: 22px;
+  height: 22px;
+  margin-top: .1rem;
+}
+
+.facepaw-logo .facepaw-tagline {
+  color: var(--facepaw-tagline-color);
+  font: 800 .55rem/1.25 Inter, system-ui, sans-serif;
+  letter-spacing: .045em;
+  text-transform: uppercase;
+}
+
+.topbar .facepaw-logo .facepaw-name,
+.site-footer-identity .facepaw-logo .facepaw-name {
+  font-size: 2.45rem;
+}
+
+:root:not([data-menu-theme="light"]) .topbar .facepaw-logo,
+.site-footer-identity .facepaw-logo {
+  --facepaw-name-color: #eff8ff;
+  --facepaw-tagline-color: #82d5ef;
+}
+
+@media (max-width: 1024px) {
+  .topbar .facepaw-logo .facepaw-name {
+    font-size: 1.95rem;
+  }
+}

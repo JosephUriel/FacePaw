@@ -50,11 +50,11 @@ try {
 }
 ?>
 <!doctype html>
-<html lang="es">
+<html lang="<?= h(idioma()) ?>">
 <head>
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
-    <title>Alertas por ubicación · PetLocate</title>
+    <title>Alertas por ubicación · FacePaw</title>
     <link rel="stylesheet" href="<?= h(url('assets/app.css?v=20261106-black')) ?>">
     <link rel="stylesheet" href="<?= h(url('assets/pages/alertas.css')) ?>">
     <script src="<?= h(url('assets/pages/alertas.js')) ?>" defer></script>
@@ -62,7 +62,7 @@ try {
 <body>
 <?php include __DIR__ . '/partials/nav.php'; ?>
 <main class="wrap zona-page">
-    <div class="page-title"><h1>Alertas por ubicación</h1></div>
+    <div class="page-title"><h1><?= h(tr('Alertas por ubicación')) ?></h1></div>
     <?php if ($error): ?><p class="alert error" role="alert"><?= h($error) ?></p><?php endif; ?>
     <section class="form-card">
         <h2><?= $zona ? 'Zona activa · ' . $zona['radio_km'] . ' km' : 'Activa tus alertas' ?></h2>

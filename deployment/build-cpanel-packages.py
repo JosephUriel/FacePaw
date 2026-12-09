@@ -37,7 +37,7 @@ def main() -> None:
 
     ai_zip = OUT / "petlocate-cpanel-ai.zip"
     with ZipFile(ai_zip, "w", ZIP_DEFLATED) as archive:
-        for name in ("main.py", "passenger_wsgi.py", "requirements.txt", ".htaccess"):
+        for name in ("main.py", "identidad_mascotas.py", "instalar-identidad.py", "passenger_wsgi.py", "requirements.txt", ".htaccess"):
             path = ROOT / "ia-service" / name
             archive.write(path, path.name)
 
