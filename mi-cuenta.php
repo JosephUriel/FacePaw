@@ -135,7 +135,7 @@ try {
     if ($pdo && $pdo->inTransaction()) {
         $pdo->rollBack();
     }
-    $error = (int) ($e->errorInfo[1] ?? 0) === 1062
+    $error = db_duplicado($e)
         ? 'Ese correo ya está registrado. Usa uno diferente.'
         : ($isPost ? 'No pudimos guardar tus cambios. Inténtalo de nuevo.' : 'No pudimos cargar tu cuenta. Inténtalo de nuevo.');
 }

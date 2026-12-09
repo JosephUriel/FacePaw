@@ -23,7 +23,7 @@ if (isset($pdo)) {
     try {
         $campaigns = sedes_publicas_campanas($pdo);
     } catch (PDOException $e) {
-        if ($e->getCode() !== '42S02') error_log($e->getMessage());
+        if (!db_tabla_ausente($e)) error_log($e->getMessage());
     }
 }
 

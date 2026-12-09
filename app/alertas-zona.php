@@ -17,10 +17,10 @@ function guardar_zona_alertas(PDO $pdo, int $usuario, array $datos): void {
         || !in_array($radio, RADIOS_ALERTA_KM, true)) {
         throw new InvalidArgumentException('Selecciona un radio válido y permite el acceso a tu ubicación.');
     }
-    $query = $pdo->prepare('INSERT INTO alertas_zona (usuario_id, latitud, longitud, radio_km)
-                            VALUES (?, ?, ?, ?)
-                            ON DUPLICATE KEY UPDATE latitud = VALUES(latitud),
-                            longitud = VALUES(longitud), radio_km = VALUES(radio_km)');
+    $conflicto = db_postgres($pdo)
+        ? 'ON CONFLICT (usuario_id) DO UPDATE SET latitud = EXCLUDED.latitud, longitud = EXCLUDED.longitud, radio_km = EXCLUDED.radio_km'
+        : 'ON DUPLICATE KEY UPDATE latitud = VALUES(latitud), longitud = VALUES(longitud), radio_km = VALUES(radio_km)';
+    $query = $pdo->prepare('INSERT INTO alertas_zona (usuario_id, latitud, longitud, radio_km) VALUES (?, ?, ?, ?) ' . $conflicto);
     $query->execute([$usuario, round($lat, 3), round($lng, 3), $radio]);
 }
 

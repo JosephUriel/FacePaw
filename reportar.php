@@ -16,7 +16,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         $pdo = db();
         $lim = (int) ($config['max_reports_per_day'] ?? 5);
 
-        $s = $pdo->prepare('SELECT COUNT(*) FROM reportes WHERE usuario_id=? AND creado_en>=CURDATE()');
+        $s = $pdo->prepare('SELECT COUNT(*) FROM reportes WHERE usuario_id=? AND creado_en>=CURRENT_DATE');
         $s->execute([logged_user()['id']]);
 
         if ((int) $s->fetchColumn() >= $lim) {
@@ -47,10 +47,10 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 
         $pdo->beginTransaction();
 
-        $s = $pdo->prepare("INSERT INTO reportes(usuario_id, tipo, nombre, especie, color, patron, pelo, orejas,
+        $sql = "INSERT INTO reportes(usuario_id, tipo, nombre, especie, color, patron, pelo, orejas,
                                                 descripcion, fecha_evento, latitud, longitud, direccion_referencia,
                                                 contacto_nombre, contacto_telefono, contacto_correo, estado, atributos_json)
-                            VALUES(?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'activo', ?)");
+                            VALUES(?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'activo', ?)";
 
         $attrs = [
             'especie' => $_POST['especie'] ?? '',
@@ -60,7 +60,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             'orejas' => $_POST['orejas'] ?? ''
         ];
 
-        $s->execute([
+        $id = db_insertar_id($pdo, $sql, [
             logged_user()['id'],
             $tipo,
             $nombre,
@@ -80,8 +80,6 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             json_encode($attrs, JSON_UNESCAPED_UNICODE)
         ]);
 
-        $id = (int) $pdo->lastInsertId();
-
         foreach ($_FILES['fotos']['tmp_name'] as $i => $tmp) {
             if (!$_FILES['fotos']['name'][$i]) {
                 continue;
@@ -98,8 +96,8 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             $especie = (string) $attrs['especie'];
             $visual = $ruta ? ai_visual_data_from_file($ruta, false, in_array(strtolower(trim($especie)), ['perro', 'gato'], true)) : null;
             $embedding = isset($visual['embedding']) ? json_encode($visual['embedding']) : null;
-            $pdo->prepare('INSERT INTO fotos(reporte_id, archivo, embedding) VALUES(?, ?, ?)')->execute([$id, $path, $embedding]);
-            guardar_identidad_foto($pdo, (int) $pdo->lastInsertId(), $especie, $visual['identidad'] ?? null);
+            $fotoId = db_insertar_id($pdo, 'INSERT INTO fotos(reporte_id, archivo, embedding) VALUES(?, ?, ?)', [$id, $path, $embedding]);
+            guardar_identidad_foto($pdo, $fotoId, $especie, $visual['identidad'] ?? null);
         }
 
         avisar_zona_del_reporte($pdo, $id);

@@ -114,7 +114,7 @@ try {
             $insert = $pdo->prepare('INSERT INTO usuarios (nombre, correo, password_hash, google_subject) VALUES (?, ?, NULL, ?)');
             $insert->execute([$identity['name'], $identity['email'], $identity['subject']]);
         } catch (PDOException $e) {
-            if ((int) ($e->errorInfo[1] ?? 0) !== 1062) {
+            if (!db_duplicado($e)) {
                 throw $e;
             }
         }
@@ -128,7 +128,7 @@ try {
         google_login_error('Tu cuenta de FacePaw no está activa.', $destination);
     }
 } catch (PDOException $e) {
-    $message = $linking && (int) ($e->errorInfo[1] ?? 0) === 1062
+    $message = $linking && db_duplicado($e)
         ? 'Esa cuenta de Google ya está vinculada a otro perfil.'
         : 'No pudimos completar el acceso con Google. Inténtalo de nuevo.';
     google_login_error($message, $destination, $linking);

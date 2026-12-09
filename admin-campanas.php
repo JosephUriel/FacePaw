@@ -47,7 +47,7 @@ try {
         unset($sede);
     }
 } catch (PDOException $e) {
-    if ($e->getCode() !== '42S02') throw $e;
+    if (!db_tabla_ausente($e)) throw $e;
     $migracionPendiente = true;
     http_response_code(503);
 }

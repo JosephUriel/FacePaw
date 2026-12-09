@@ -71,14 +71,12 @@ $archivo = bin2hex(random_bytes(16)) . "." . $ext;
 
 $pdo->beginTransaction();
 try {
-  $pdo->prepare("INSERT INTO reportes
+  $id = db_insertar_id($pdo, "INSERT INTO reportes
     (usuario_id, tipo, nombre, especie, color, patron, descripcion, fecha_evento,
      latitud, longitud, direccion_referencia, contacto_nombre, contacto_telefono, contacto_correo)
-    VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?)")
-  ->execute([$u['id'], $tipo, $nombre, $especie, $color, $patron, $descripcion, $fecha,
+    VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?)",
+    [$u['id'], $tipo, $nombre, $especie, $color, $patron, $descripcion, $fecha,
              $lat, $lng, $direccion, $cn, $ct, $cc]);
-  $id = $pdo->lastInsertId();
-
   if (!move_uploaded_file($foto['tmp_name'], $carpeta . $archivo)) {
     throw new RuntimeException('No se pudo guardar la foto');
   }

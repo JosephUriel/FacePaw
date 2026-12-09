@@ -21,13 +21,11 @@ $st->execute([$correo]);
 if ($st->fetch()) out(["error" => "Este correo ya está registrado"], 409);
 
 try {
-  $pdo->prepare("INSERT INTO usuarios (nombre, correo, password_hash) VALUES (?,?,?)")
-      ->execute([$nombre, $correo, password_hash($pass, PASSWORD_DEFAULT)]);
+  $id = db_insertar_id($pdo, "INSERT INTO usuarios (nombre, correo, password_hash) VALUES (?,?,?)",
+      [$nombre, $correo, password_hash($pass, PASSWORD_DEFAULT)]);
 } catch (PDOException $e) {
   out(["error" => "Este correo ya está registrado"], 409);
 }
-$id = (int)$pdo->lastInsertId();
-
 // Iniciar sesión automáticamente
 $token = bin2hex(random_bytes(32));
 $pdo->prepare("UPDATE usuarios SET api_token = ? WHERE id = ?")->execute([$token, $id]);

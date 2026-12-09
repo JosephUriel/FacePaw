@@ -15,12 +15,13 @@ if (in_array($tipo, ['perdida', 'encontrada'], true)) {
 }
 
 $especie = $_GET['especie'] ?? '';
+$like = db_postgres($pdo) ? 'ILIKE' : 'LIKE';
 if ($especie === 'Perro') {
-  $where[] = "r.especie LIKE '%perro%'";
+  $where[] = "r.especie $like '%perro%'";
 } elseif ($especie === 'Gato') {
-  $where[] = "r.especie LIKE '%gato%'";
+  $where[] = "r.especie $like '%gato%'";
 } elseif ($especie === 'Otros') {
-  $where[] = "(r.especie NOT LIKE '%perro%' AND r.especie NOT LIKE '%gato%')";
+  $where[] = "(r.especie NOT $like '%perro%' AND r.especie NOT $like '%gato%')";
 }
 
 $color = trim((string)($_GET['color'] ?? ''));
@@ -34,7 +35,7 @@ $q = trim((string)($_GET['q'] ?? ''));
 if ($q !== '') {
   foreach (array_slice(preg_split('/\s+/u', $q), 0, 6) as $w) {
     $w = str_replace(['\\', '%', '_'], ['\\\\', '\\%', '\\_'], $w);
-    $where[] = "CONCAT_WS(' ', r.nombre, r.especie, r.color, r.descripcion, r.direccion_referencia) LIKE ?";
+    $where[] = "CONCAT_WS(' ', r.nombre, r.especie, r.color, r.descripcion, r.direccion_referencia) $like ?";
     $p[] = "%$w%";
   }
 }

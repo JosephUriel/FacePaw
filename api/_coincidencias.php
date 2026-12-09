@@ -69,9 +69,10 @@ function buscar_coincidencias(PDO $pdo, int $reporteId): int {
       ? [$reporteId, (int)$c['id']]
       : [(int)$c['id'], $reporteId];
 
-    $pdo->prepare("INSERT INTO coincidencias (reporte_perdido_id, reporte_encontrado_id, similitud)
-                   VALUES (?,?,?)
-                   ON DUPLICATE KEY UPDATE similitud = VALUES(similitud)")
+    $conflicto = db_postgres($pdo)
+      ? 'ON CONFLICT (reporte_perdido_id, reporte_encontrado_id) DO UPDATE SET similitud = EXCLUDED.similitud'
+      : 'ON DUPLICATE KEY UPDATE similitud = VALUES(similitud)';
+    $pdo->prepare('INSERT INTO coincidencias (reporte_perdido_id, reporte_encontrado_id, similitud) VALUES (?,?,?) ' . $conflicto)
         ->execute([$perdido, $encontrado, round(max(0, min(1, $sim)), 6)]);
     $guardadas++;
   }

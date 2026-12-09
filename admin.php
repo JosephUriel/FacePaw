@@ -88,7 +88,8 @@ if ($adminSection === 'estadisticas') {
     $hasNextPage = count($records) > $pageSize;
     if ($hasNextPage) array_pop($records);
     if ($adminSection === 'mascotas' && !$clinicId && $reportType === '') {
-        $reportMonths = $pdo->query("SELECT DATE_FORMAT(creado_en, '%Y-%m') AS mes, COUNT(*) AS cantidad FROM reportes
+        $mes = db_postgres($pdo) ? "TO_CHAR(creado_en, 'YYYY-MM')" : "DATE_FORMAT(creado_en, '%Y-%m')";
+        $reportMonths = $pdo->query("SELECT $mes AS mes, COUNT(*) AS cantidad FROM reportes
                                       GROUP BY mes ORDER BY mes DESC LIMIT 12")->fetchAll(PDO::FETCH_KEY_PAIR);
         $reportZones = $pdo->query('SELECT direccion_referencia, COUNT(*) AS cantidad FROM reportes
                                     GROUP BY direccion_referencia ORDER BY cantidad DESC, direccion_referencia LIMIT 10')->fetchAll(PDO::FETCH_KEY_PAIR);

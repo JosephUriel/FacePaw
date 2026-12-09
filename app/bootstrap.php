@@ -14,7 +14,9 @@ if (getenv('VERCEL') === '1') {
   $config = array_replace($config, [
     'base_url' => '',
     'public_base_url' => getenv('FACEPAW_PUBLIC_URL') ?: '',
+    'db_driver' => getenv('FACEPAW_DB_DRIVER') ?: 'mysql',
     'db_host' => getenv('FACEPAW_DB_HOST') ?: 'localhost',
+    'db_port' => getenv('FACEPAW_DB_PORT') ?: '',
     'db_name' => getenv('FACEPAW_DB_NAME') ?: '',
     'db_user' => getenv('FACEPAW_DB_USER') ?: '',
     'db_pass' => (string) getenv('FACEPAW_DB_PASSWORD'),
@@ -34,12 +36,40 @@ if (session_status() !== PHP_SESSION_ACTIVE) session_start();
 function db(): PDO {
   static $pdo = null; global $config;
   if ($pdo) return $pdo;
-  $pdo = new PDO('mysql:host='.$config['db_host'].';dbname='.$config['db_name'].';charset=utf8mb4', $config['db_user'], $config['db_pass'], [
+  $postgres = ($config['db_driver'] ?? 'mysql') === 'pgsql';
+  $puerto = $config['db_port'] ?? '';
+  $dsn = ($postgres ? 'pgsql' : 'mysql') . ':host=' . $config['db_host'] . ';dbname=' . $config['db_name'];
+  if ($postgres) {
+    $dsn .= ';port=' . (int) ($puerto ?: 5432) . ';sslmode=require';
+  } elseif ($puerto !== '') {
+    $dsn .= ';port=' . (int) $puerto;
+  }
+  $conexion = new PDO($dsn . ($postgres ? '' : ';charset=utf8mb4'), $config['db_user'], $config['db_pass'], [
     PDO::ATTR_ERRMODE => PDO::ERRMODE_EXCEPTION,
     PDO::ATTR_DEFAULT_FETCH_MODE => PDO::FETCH_ASSOC,
     PDO::ATTR_EMULATE_PREPARES => false,
   ]);
-  return $pdo;
+  if ($postgres) $conexion->exec('SET search_path TO facepaw, extensions, public');
+  return $pdo = $conexion;
+}
+
+function db_postgres(PDO $pdo): bool {
+  return $pdo->getAttribute(PDO::ATTR_DRIVER_NAME) === 'pgsql';
+}
+
+function db_insertar_id(PDO $pdo, string $sql, array $parametros): int {
+  $postgres = db_postgres($pdo);
+  $consulta = $pdo->prepare($sql . ($postgres ? ' RETURNING id' : ''));
+  $consulta->execute($parametros);
+  return (int) ($postgres ? $consulta->fetchColumn() : $pdo->lastInsertId());
+}
+
+function db_tabla_ausente(PDOException $error): bool {
+  return in_array($error->getCode(), ['42S02', '42P01'], true);
+}
+
+function db_duplicado(PDOException $error): bool {
+  return $error->getCode() === '23505' || (int) ($error->errorInfo[1] ?? 0) === 1062;
 }
 function h($v): string { return htmlspecialchars((string)$v, ENT_QUOTES, 'UTF-8'); }
 function url(string $path=''): string { global $config; return rtrim($config['base_url'] ?? '', '/') . '/' . ruta_publica($path); }
@@ -147,11 +177,13 @@ function ai_visual_data_from_file(string $path, bool $classify = false, bool $id
 function guardar_identidad_foto(PDO $pdo, int $fotoId, string $especie, ?array $identidad): bool {
   if ($identidad === null || strcasecmp(trim($especie), $identidad['especie']) !== 0) return false;
   try {
-    $guardar = $pdo->prepare('INSERT IGNORE INTO fotos_identidad (foto_id, modelo, embedding) VALUES (?, ?, ?)');
+    $guardar = $pdo->prepare(db_postgres($pdo)
+      ? 'INSERT INTO fotos_identidad (foto_id, modelo, embedding) VALUES (?, ?, ?) ON CONFLICT (foto_id, modelo) DO NOTHING'
+      : 'INSERT IGNORE INTO fotos_identidad (foto_id, modelo, embedding) VALUES (?, ?, ?)');
     $guardar->execute([$fotoId, MODELO_IDENTIDAD_MASCOTA, json_encode($identidad['embedding'], JSON_THROW_ON_ERROR)]);
     return $guardar->rowCount() > 0;
   } catch (PDOException $error) {
-    if ($error->getCode() !== '42S02') error_log($error->getMessage());
+    if (!db_tabla_ausente($error)) error_log($error->getMessage());
     return false;
   }
 }

@@ -14,11 +14,11 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         $error = 'Completa los campos. La contraseña debe tener al menos 8 caracteres.';
     } else {
         try {
-            $s = db()->prepare("INSERT INTO usuarios(nombre, correo, password_hash, rol) VALUES(?, ?, ?, 'usuario')");
-            $s->execute([$nombre, $correo, password_hash($pass, PASSWORD_DEFAULT)]);
+            $id = db_insertar_id(db(), "INSERT INTO usuarios(nombre, correo, password_hash, rol) VALUES(?, ?, ?, 'usuario')",
+                [$nombre, $correo, password_hash($pass, PASSWORD_DEFAULT)]);
 
             $_SESSION['usuario'] = [
-                'id' => (int) db()->lastInsertId(),
+                'id' => $id,
                 'nombre' => $nombre,
                 'correo' => $correo,
                 'rol' => 'usuario'

@@ -30,7 +30,11 @@ Las páginas y recursos que antes estaban dentro de `public/` ahora están en la
 
 Importa el repositorio con el preset `Other` y la raíz del repositorio como `Root Directory`. Usa los comandos del archivo `vercel.json`. La vista previa incluye los logos, las portadas y los demás recursos gráficos de `assets/`. `.vercelignore` excluye `ia-service/` y las fotos subidas a `uploads/`.
 
-La portada puede mostrarse sin una base de datos. Para conectar una base MySQL externa, configura `FACEPAW_DB_HOST`, `FACEPAW_DB_NAME`, `FACEPAW_DB_USER` y `FACEPAW_DB_PASSWORD` en Vercel. Puedes fijar la URL pública con `FACEPAW_PUBLIC_URL`. Antes de usar esta vista previa en producción quedan por configurar las sesiones persistentes, el almacenamiento de fotos y, si se habilita, el acceso con Google.
+La portada puede mostrarse sin una base de datos. Para conectar una base externa, configura `FACEPAW_DB_HOST`, `FACEPAW_DB_NAME`, `FACEPAW_DB_USER` y `FACEPAW_DB_PASSWORD` en Vercel. Puedes fijar la URL pública con `FACEPAW_PUBLIC_URL`. Antes de usar esta vista previa en producción quedan por configurar las sesiones persistentes, el almacenamiento de fotos y, si se habilita, el acceso con Google.
+
+Para migrar un respaldo de FacePaw de phpMyAdmin a Supabase, ejecuta `python deployment/convertir-respaldo-supabase.py respaldo.sql facepaw-supabase.sql`. Importa el resultado con `psql -X -v ON_ERROR_STOP=1 -f facepaw-supabase.sql` conectado con el **Session pooler** del proyecto. El archivo crea un esquema privado `facepaw` en una sola transacción. El respaldo y el resultado contienen datos de usuarios y deben guardarse fuera de Git.
+
+En Vercel configura `FACEPAW_DB_DRIVER=pgsql`, `FACEPAW_DB_PORT=5432` y los parámetros de conexión que muestra el Session pooler. La aplicación se conecta por TLS al esquema `facepaw`. El respaldo SQL recupera las referencias de las fotos. Los archivos de imagen se migran por separado.
 
 Cuando FastAPI esté desplegado por separado, configura `FACEPAW_AI_URL` y `FACEPAW_AI_API_KEY` en Vercel. Consulta la sección de análisis Python para configurar el servicio.
 

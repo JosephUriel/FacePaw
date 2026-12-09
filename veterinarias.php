@@ -68,12 +68,13 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                 if ($password === '') {
                     throw new DomainException('Ingresa una contraseña inicial para crear el acceso de esta veterinaria.');
                 }
-                $create = $pdo->prepare("INSERT INTO usuarios (nombre, correo, password_hash, rol) VALUES (?, ?, ?, 'usuario')");
-                $create->execute([$name, $email, password_hash($password, PASSWORD_DEFAULT)]);
-                $id = (int) $pdo->lastInsertId();
+                $id = db_insertar_id($pdo, "INSERT INTO usuarios (nombre, correo, password_hash, rol) VALUES (?, ?, ?, 'usuario')",
+                    [$name, $email, password_hash($password, PASSWORD_DEFAULT)]);
             }
-            $upsert = $pdo->prepare('INSERT INTO veterinarias (usuario_id, nombre, whatsapp, activo) VALUES (?, ?, ?, ?)
-                                     ON DUPLICATE KEY UPDATE nombre = VALUES(nombre), whatsapp = VALUES(whatsapp), activo = VALUES(activo)');
+            $conflicto = db_postgres($pdo)
+                ? 'ON CONFLICT (usuario_id) DO UPDATE SET nombre = EXCLUDED.nombre, whatsapp = EXCLUDED.whatsapp, activo = EXCLUDED.activo'
+                : 'ON DUPLICATE KEY UPDATE nombre = VALUES(nombre), whatsapp = VALUES(whatsapp), activo = VALUES(activo)';
+            $upsert = $pdo->prepare('INSERT INTO veterinarias (usuario_id, nombre, whatsapp, activo) VALUES (?, ?, ?, ?) ' . $conflicto);
             $upsert->execute([$id, $name, $number, (int) $enabled]);
             $pdo->commit();
             $_SESSION['veterinaria_guardada'] = true;

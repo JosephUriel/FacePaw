@@ -93,9 +93,7 @@ function guardar_campana(PDO $pdo, int $id, array $campana, array $sedes, ?strin
                 ->execute([...$datos, $id]);
             $pdo->prepare('DELETE FROM campanas_sedes WHERE campana_id=?')->execute([$id]);
         } else {
-            $pdo->prepare('INSERT INTO campanas_veterinarias (titulo, organizador, servicios, afiche, publicada) VALUES (?, ?, ?, ?, ?)')
-                ->execute($datos);
-            $id = (int) $pdo->lastInsertId();
+            $id = db_insertar_id($pdo, 'INSERT INTO campanas_veterinarias (titulo, organizador, servicios, afiche, publicada) VALUES (?, ?, ?, ?, ?)', $datos);
         }
         $insert = $pdo->prepare('INSERT INTO campanas_sedes (campana_id, distrito, sector, lugar, latitud, longitud, inicio, fin)
                                  VALUES (?, ?, ?, ?, ?, ?, ?, ?)');

@@ -40,7 +40,7 @@ function buscar_fotos_parecidas(PDO $pdo, string $ruta, ?array $embedding, strin
                                     LEFT JOIN fotos_identidad i ON i.foto_id = f.id AND i.modelo = ? $condiciones");
             $modelo = [MODELO_IDENTIDAD_MASCOTA];
         } catch (PDOException $e) {
-            if ($e->getCode() !== '42S02') throw $e;
+            if (!db_tabla_ausente($e)) throw $e;
             $identidad = null;
         }
     }

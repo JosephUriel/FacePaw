@@ -72,7 +72,7 @@ try {
             $insert = $pdo->prepare('INSERT INTO usuarios (nombre, correo, password_hash, google_subject) VALUES (?, ?, NULL, ?)');
             $insert->execute([$name, $email, $subject]);
         } catch (PDOException $e) {
-            if ((int) ($e->errorInfo[1] ?? 0) !== 1062) {
+            if (!db_duplicado($e)) {
                 throw $e;
             }
         }
