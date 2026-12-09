@@ -66,7 +66,11 @@ En Vercel, define `FACEPAW_GOOGLE_CLIENT_ID`, `FACEPAW_GOOGLE_CLIENT_SECRET` y `
 
 En Windows, instala Python 3.10–3.12 y ejecuta `ia-service/instalar-ia.bat` una vez. El instalador crea un entorno virtual dentro de `ia-service/.venv` y descarga PyTorch, Transformers y CLIP. Luego inicia `ia-service/iniciar-ia.bat` y déjalo abierto mientras uses la aplicación. La primera carga descarga el modelo CLIP y puede tardar; requiere conexión a internet y varios GB libres.
 
-La configuración de ejemplo conecta PHP a `http://127.0.0.1:8000`. El servicio solo escucha en loopback; no lo expongas directamente a internet. En un servidor remoto instala el servicio en un host privado y configura `ai_url` y `ai_api_key` en el archivo de configuración.
+La configuración de ejemplo conecta PHP a `http://127.0.0.1:8000`. Para XAMPP, mantén el servicio en loopback. Si la web y el servicio están en servidores distintos, conéctalos por HTTPS con una clave en `ai_url` y `ai_api_key`.
+
+Para desplegar el servicio de IA por separado, usa `ia-service/` como raíz de un servicio Docker y `/health` como ruta de comprobación. El `Dockerfile` usa PyTorch para CPU y descarga los modelos CLIP y de identidad durante la compilación. Guardar `MASCOTAS_AI_KEY` como secreto es obligatorio para iniciar el contenedor. El servicio escucha en `PORT` o en `7860` si el proveedor no define ese valor.
+
+En el proyecto web de Vercel, configura `FACEPAW_AI_URL` con la URL HTTPS del servicio y `FACEPAW_AI_API_KEY` con la misma clave. Verifica `/health` y prueba una búsqueda por foto después de volver a desplegar la web. Las fotos anteriores que solo tienen una ruta registrada en la base requieren su archivo original para reindexarlas.
 
 Al elegir las fotos de un reporte, se analiza la primera para sugerir especie, color, patrón, tipo de pelo y orejas. La búsqueda comienza al elegir la foto y filtra por la especie si la detecta con suficiente confianza. Cuando la especie queda sin confirmar, exige un parecido visual mayor. Las tarjetas muestran el porcentaje de parecido y reservan el 100 % para archivos idénticos, que se reconocen aunque el reporte no tenga un embedding. Las coincidencias requieren confirmación humana.
 
