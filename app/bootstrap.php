@@ -40,7 +40,10 @@ function db(): PDO {
   $puerto = $config['db_port'] ?? '';
   $dsn = ($postgres ? 'pgsql' : 'mysql') . ':host=' . $config['db_host'] . ';dbname=' . $config['db_name'];
   if ($postgres) {
-    $dsn .= ';port=' . (int) ($puerto ?: 5432) . ';sslmode=require';
+    $dsn .= ';port=' . (int) ($puerto ?: 5432);
+    $dsn .= str_ends_with($config['db_host'], '.pooler.supabase.com')
+      ? ';sslmode=verify-full;sslrootcert=' . __DIR__ . '/supabase-ca.crt'
+      : ';sslmode=require';
   } elseif ($puerto !== '') {
     $dsn .= ';port=' . (int) $puerto;
   }
