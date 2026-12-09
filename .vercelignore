@@ -13,3 +13,13 @@ client_secret*.json
 *.key
 *.pfx
 *.p12
+
+# Imágenes omitidas de la vista previa web.
+*.avif
+*.gif
+*.ico
+*.jpeg
+*.jpg
+*.png
+*.svg
+*.webp

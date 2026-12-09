@@ -28,7 +28,7 @@ Las páginas y recursos que antes estaban dentro de `public/` ahora están en la
 
 ## Vista previa en Vercel
 
-Importa el repositorio con el preset `Other` y la raíz del repositorio como `Root Directory`. Usa los comandos del archivo `vercel.json`. `.vercelignore` excluye `ia-service/` de la compilación de la web y GitHub conserva el código de ambos servicios.
+Importa el repositorio con el preset `Other` y la raíz del repositorio como `Root Directory`. Usa los comandos del archivo `vercel.json`. `.vercelignore` excluye `ia-service/` y las imágenes de esta vista previa. GitHub conserva el código de ambos servicios y los recursos gráficos.
 
 La portada puede mostrarse sin una base de datos. Para conectar una base MySQL externa, configura `FACEPAW_DB_HOST`, `FACEPAW_DB_NAME`, `FACEPAW_DB_USER` y `FACEPAW_DB_PASSWORD` en Vercel. Puedes fijar la URL pública con `FACEPAW_PUBLIC_URL`. Antes de usar esta vista previa en producción quedan por configurar las sesiones persistentes, el almacenamiento de fotos y, si se habilita, el acceso con Google.
 
