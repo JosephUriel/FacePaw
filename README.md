@@ -62,6 +62,16 @@ Desde otro dispositivo en la misma red, abre FacePaw con la IP de la PC de XAMPP
 
 En Vercel, define `FACEPAW_GOOGLE_CLIENT_ID`, `FACEPAW_GOOGLE_CLIENT_SECRET` y `FACEPAW_GOOGLE_REDIRECT_URI`. El último valor debe coincidir con el retorno autorizado en Google y el dominio público. Antes de activar `FACEPAW_SESSION_DRIVER=pgsql`, aplica `database/migrate-sesiones-postgres.sql` en Supabase. El rol del Session pooler que usa Vercel necesita permisos de lectura y escritura y una política RLS para `facepaw.sesiones_web`. El retorno de Google y el resto de la web comparten esa sesión.
 
+## Recuperación de contraseña
+
+Aplica `database/migrate-recuperacion.sql` en MySQL o `database/migrate-recuperacion-postgres.sql` en Supabase. En Supabase concede al rol de la web permisos SELECT, INSERT, UPDATE y DELETE sobre `facepaw.recuperaciones` y `facepaw.recuperacion_cuotas`. Ambas tablas viven en el esquema privado de FacePaw.
+
+Para probar en XAMPP para Windows, configura `recovery_local_key` con un valor aleatorio privado, `recovery_from` con un remitente de prueba y `recovery_base_url` con `http://localhost/tupoint-mascotas` en `config.php`. Inicia Mailpit en `127.0.0.1:1025` para SMTP y `127.0.0.1:8025` para la bandeja. Abre FacePaw desde esa misma PC y consulta los mensajes en la bandeja de Mailpit.
+
+Verifica el dominio remitente en Resend y desactiva el seguimiento de clics para los correos de recuperación. En Vercel configura `FACEPAW_RESEND_API_KEY` como secreto, `FACEPAW_RECOVERY_FROM` como dirección remitente verificada y `FACEPAW_PUBLIC_URL` con la URL HTTPS completa de FacePaw. En instalaciones PHP se pueden usar las claves `resend_api_key`, `recovery_from` y `public_base_url` en el archivo privado de configuración. Los enlaces caducan en 15 minutos y se invalidan tras usarlos.
+
+Para enviar desde Gmail, configura `FACEPAW_RECOVERY_FROM` con el Gmail remitente y guarda su contraseña de aplicación de Google en el secreto `FACEPAW_GMAIL_APP_PASSWORD`. Google pide que ese buzón tenga activa la verificación en dos pasos. Vercel usa Gmail cuando no hay una clave de Resend configurada.
+
 ## Activar análisis Python
 
 En Windows, instala Python 3.10–3.12 y ejecuta `ia-service/instalar-ia.bat` una vez. El instalador crea un entorno virtual dentro de `ia-service/.venv` y descarga PyTorch, Transformers y CLIP. Luego inicia `ia-service/iniciar-ia.bat` y déjalo abierto mientras uses la aplicación. La primera carga descarga el modelo CLIP y puede tardar; requiere conexión a internet y varios GB libres.

@@ -32,7 +32,7 @@ try {
     <title><?= h(tr('FacePaw · Juntos, de vuelta a casa')) ?></title>
     <link rel="stylesheet" href="<?= h(url('assets/app.css?v=20261106-black')) ?>">
     <link rel="stylesheet" href="<?= h(url('assets/pages/adopciones.css?v=1')) ?>">
-    <link rel="stylesheet" href="<?= h(url('assets/pages/index.css?v=20261130-tarjetas-pc')) ?>">
+    <link rel="stylesheet" href="<?= h(url('assets/pages/index.css?v=20261213-adopciones')) ?>">
 </head>
 <body class="home-page">
 <?php include __DIR__ . '/partials/nav.php'; ?>
@@ -113,8 +113,8 @@ try {
         <?php endif; ?>
     </section>
 
-    <section class="adoption-home home-container" id="adopciones" aria-labelledby="adoption-home-title">
-        <div class="home-section-heading">
+    <section class="adoption-home home-container" aria-labelledby="adoption-home-title">
+        <div class="home-section-heading" id="adopciones">
             <div><h2 id="adoption-home-title"><?= h(tr('Mascotas en adopción')) ?></h2><p><?= h(tr('Conoce a quienes buscan hogar y consulta directamente con su veterinaria.')) ?></p></div>
             <a class="home-section-action" href="<?= h(url('adopciones.php')) ?>"><?= h(tr('Ver todas las adopciones')) ?> <span aria-hidden="true">↗</span></a>
         </div>

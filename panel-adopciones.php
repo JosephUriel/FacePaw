@@ -93,7 +93,7 @@ if ($clinic) {
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <title><?= h(tr('Panel de adopciones · FacePaw')) ?></title>
     <link rel="stylesheet" href="<?= h(url('assets/app.css?v=20261106-black')) ?>">
-    <link rel="stylesheet" href="<?= h(url('assets/pages/adopciones.css?v=1')) ?>">
+    <link rel="stylesheet" href="<?= h(url('assets/pages/adopciones.css?v=20261213-panel')) ?>">
     <link rel="stylesheet" href="<?= h(url('assets/pages/forms.css?v=20261129-picker')) ?>">
     <script src="<?= h(url('assets/photo-picker.js?v=20261207-idiomas')) ?>" defer></script>
 </head>
@@ -109,22 +109,26 @@ if ($clinic) {
     </div>
 
     <?php if (!$clinic): ?>
-        <p class="alert">El administrador de FacePaw debe habilitar tu cuenta como veterinaria para que puedas publicar.</p>
+        <p class="alert" role="alert"><?= h(tr('Tu cuenta no tiene acceso al panel de veterinarias. Comunícate con soporte de FacePaw para solicitar acceso o verificar el correo asociado a tu veterinaria.')) ?></p>
     <?php else: ?>
         <?php if ($error): ?><div class="alert error" role="alert"><?= h($error) ?></div><?php endif; ?>
         <?php if ($message): ?><div class="alert" role="status"><?= h($message) ?></div><?php endif; ?>
 
-        <form class="form-card adoption-form" method="post" enctype="multipart/form-data">
-            <h2><?= h(tr('Publicar mascota en adopción')) ?></h2>
+        <div class="adoption-workspace">
+        <form class="form-card adoption-form" method="post" enctype="multipart/form-data" aria-labelledby="new-adoption-title">
+            <h2 id="new-adoption-title"><?= h(tr('Publicar mascota en adopción')) ?></h2>
             <input type="hidden" name="csrf" value="<?= h(csrf_token()) ?>">
             <input type="hidden" name="accion" value="publicar">
 
-            <div class="field">
-                <label for="nombre"><?= h(tr('Nombre de la mascota')) ?></label>
-                <input id="nombre" name="nombre" value="<?= h($fields['nombre']) ?>" required maxlength="100">
-            </div>
-
             <div class="adoption-form-grid">
+                <div class="field adoption-name-field">
+                    <label for="nombre"><?= h(tr('Nombre de la mascota')) ?></label>
+                    <input id="nombre" name="nombre" value="<?= h($fields['nombre']) ?>" required maxlength="100">
+                </div>
+                <div class="field adoption-age-field">
+                    <label for="edad"><?= h(tr('Edad aproximada (opcional)')) ?></label>
+                    <input id="edad" name="edad" value="<?= h($fields['edad']) ?>" maxlength="50" placeholder="Ej. 2 años">
+                </div>
                 <div class="field">
                     <label for="especie"><?= h(tr('Especie')) ?></label>
                     <select id="especie" name="especie" required>
@@ -144,31 +148,29 @@ if ($clinic) {
                 </div>
             </div>
 
-            <div class="field">
-                <label for="edad"><?= h(tr('Edad aproximada (opcional)')) ?></label>
-                <input id="edad" name="edad" value="<?= h($fields['edad']) ?>" maxlength="50" placeholder="Ej. 2 años">
+            <div class="adoption-details-grid">
+                <div class="field">
+                    <label for="descripcion"><?= h(tr('Descripción')) ?></label>
+                    <textarea id="descripcion" name="descripcion" maxlength="1200" required><?= h($fields['descripcion']) ?></textarea>
+                </div>
+                <?php
+                $photoPicker = ['id' => 'foto', 'name' => 'foto'];
+                include __DIR__ . '/partials/photo-picker.php';
+                ?>
             </div>
-            <div class="field">
-                <label for="descripcion"><?= h(tr('Descripción')) ?></label>
-                <textarea id="descripcion" name="descripcion" maxlength="1200" required><?= h($fields['descripcion']) ?></textarea>
-            </div>
-            <?php
-            $photoPicker = ['id' => 'foto', 'name' => 'foto'];
-            include __DIR__ . '/partials/photo-picker.php';
-            ?>
             <div class="adoption-actions">
                 <button class="ui-button ui-button-primary" type="submit"><?= h(tr('Publicar adopción')) ?></button>
             </div>
         </form>
 
-        <section aria-labelledby="my-adoptions-title">
+        <section class="adoption-publications form-card" aria-labelledby="my-adoptions-title">
             <h2 id="my-adoptions-title"><?= h(tr('Mis publicaciones de adopción')) ?></h2>
             <div class="adoption-records">
                 <?php if (!$records): ?>
                     <p class="adoption-empty">Aún no has publicado mascotas en adopción.</p>
                 <?php endif; ?>
                 <?php foreach ($records as $record): ?>
-                    <article class="form-card adoption-record">
+                    <article class="adoption-record">
                         <div>
                             <h3><?= h($record['nombre']) ?></h3>
                             <p class="adoption-meta"><?= h($record['especie'] . ' · ' . $states[$record['estado']]) ?></p>
@@ -188,6 +190,7 @@ if ($clinic) {
                 <?php endforeach; ?>
             </div>
         </section>
+        </div>
     <?php endif; ?>
 </main>
 <?php include __DIR__ . '/partials/footer.php'; ?>

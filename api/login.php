@@ -11,7 +11,10 @@ if (!$u || !$u['password_hash'] || !password_verify($d['password'] ?? '', $u['pa
 }
 
 $token = bin2hex(random_bytes(32));
-$pdo->prepare("UPDATE usuarios SET api_token=? WHERE id=?")->execute([$token, $u['id']]);
+$column = db_postgres($pdo) ? 'password_hash' : 'BINARY password_hash';
+$update = $pdo->prepare("UPDATE usuarios SET api_token=? WHERE id=? AND activo=1 AND $column=?");
+$update->execute([$token, $u['id'], $u['password_hash']]);
+if ($update->rowCount() !== 1) out(["error" => "Correo o contraseña incorrectos"], 401);
 
 out([
   "token" => $token,

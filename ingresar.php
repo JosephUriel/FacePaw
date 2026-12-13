@@ -1,13 +1,19 @@
 <?php
 require_once __DIR__ . '/app/bootstrap.php';
 require_once __DIR__ . '/app/google-auth.php';
-require_once __DIR__ . '/app/adopciones.php';
 
 $destination = $_GET['destino'] ?? '';
 $vetLogin = $destination === 'veterinaria';
-$error = $vetLogin ? '' : ($_SESSION['google_login_error'] ?? '');
-if (!$vetLogin) unset($_SESSION['google_login_error']);
-$googleSettings = $vetLogin ? null : google_oauth_settings();
+if ($vetLogin && logged_user()) {
+    header('Location: ' . url('panel-adopciones.php'), true, 303);
+    exit;
+}
+
+$error = $_SESSION['google_login_error'] ?? '';
+unset($_SESSION['google_login_error']);
+$passwordReset = !empty($_SESSION['password_reset_ok']);
+unset($_SESSION['password_reset_ok']);
+$googleSettings = google_oauth_settings();
 $googleReady = $googleSettings !== null && google_oauth_web_origin_matches($googleSettings['redirect_uri']);
 $correo = '';
 
@@ -17,19 +23,19 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     $correo = trim((string) filter_input(INPUT_POST, 'correo'));
 
     try {
-        $s = db()->prepare('SELECT id, nombre, correo, password_hash, rol FROM usuarios WHERE correo=? AND activo=1 LIMIT 1');
+        $s = db()->prepare('SELECT * FROM usuarios WHERE correo=? AND activo=1 LIMIT 1');
         $s->execute([$correo]);
         $u = $s->fetch();
 
         $password = filter_input(INPUT_POST, 'password') ?? '';
-        if ($u && $u['password_hash'] && password_verify($password, $u['password_hash'])
-            && (!$vetLogin || veterinaria_activa((int) $u['id']))) {
+        if ($u && $u['password_hash'] && password_verify($password, $u['password_hash'])) {
             session_regenerate_id(true);
             $_SESSION['usuario'] = [
                 'id' => (int) $u['id'],
                 'nombre' => $u['nombre'],
                 'correo' => $u['correo'],
-                'rol' => $u['rol']
+                'rol' => $u['rol'],
+                'version_acceso' => (int) ($u['version_acceso'] ?? 0),
             ];
             header('Location: ' . url(match ($destination) {
                 'veterinaria' => 'panel-adopciones.php',
@@ -67,11 +73,14 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             <div class="login-content">
                 <div class="login-heading">
                     <h1 id="login-title"><?= $vetLogin ? h(tr('Acceso para veterinarias')) : h(tr('Inicia sesión')) ?></h1>
-                    <p><?= $vetLogin ? h(tr('Ingresa con el correo y la contraseña de tu veterinaria para gestionar adopciones.')) : h(tr('Accede a tu cuenta para publicar y gestionar tus reportes.')) ?></p>
+                    <p><?= $vetLogin ? h(tr('Inicia sesión con la cuenta de FacePaw asociada al correo de tu veterinaria.')) : h(tr('Accede a tu cuenta para publicar y gestionar tus reportes.')) ?></p>
                 </div>
 
                 <?php if ($error): ?>
                     <div class="alert error login-error" id="login-error" role="alert"><?= h(tr($error)) ?></div>
+                <?php endif; ?>
+                <?php if ($passwordReset): ?>
+                    <p class="alert" role="status"><?= h(tr('Tu contraseña se actualizó. Ya puedes iniciar sesión.')) ?></p>
                 <?php endif; ?>
 
                 <form class="login-form" method="post"<?= $error ? ' aria-describedby="login-error"' : '' ?>>
@@ -94,11 +103,12 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                         <?= h(tr('Iniciar sesión')) ?> <span aria-hidden="true">→</span>
                     </button>
                 </form>
+                <p class="login-signup"><a href="<?= h(url('recuperar-contrasena.php' . ($vetLogin ? '?destino=veterinaria' : ''))) ?>"><?= h(tr('Olvidé mi contraseña')) ?></a></p>
 
                 <?php if ($googleReady): ?>
                     <form class="login-google" method="post" action="<?= h(url('google-callback.php')) ?>">
                         <input type="hidden" name="csrf" value="<?= h(csrf_token()) ?>">
-                        <input type="hidden" name="destino" value="<?= ($_GET['destino'] ?? '') === 'cuenta' ? 'cuenta' : '' ?>">
+                        <input type="hidden" name="destino" value="<?= h(in_array($destination, ['cuenta', 'veterinaria'], true) ? $destination : '') ?>">
                         <button type="submit" class="login-google-button">
                             <img src="<?= h(url('assets/google-g.png')) ?>" alt="" width="200" height="204">
                             <span><?= h(tr('Continuar con Google')) ?></span>

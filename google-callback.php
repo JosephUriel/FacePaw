@@ -20,14 +20,18 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     csrf_check(403);
 
     $linking = ($_POST['accion'] ?? '') === 'vincular';
-    $destination = ($_POST['destino'] ?? '') === 'cuenta' ? 'ingresar.php?destino=cuenta' : 'ingresar.php';
+    $destination = match ($_POST['destino'] ?? '') {
+        'cuenta' => 'ingresar.php?destino=cuenta',
+        'veterinaria' => 'ingresar.php?destino=veterinaria',
+        default => 'ingresar.php',
+    };
     $sessionUser = logged_user();
     if ($linking && !$sessionUser) {
         header('Location: ' . url('ingresar.php?destino=cuenta'), true, 303);
         exit;
     }
     if (!$linking && $sessionUser) {
-        header('Location: ' . url('mi-cuenta.php'), true, 303);
+        header('Location: ' . url($destination === 'ingresar.php?destino=veterinaria' ? 'panel-adopciones.php' : 'mi-cuenta.php'), true, 303);
         exit;
     }
     if (!$settings) {
@@ -107,7 +111,7 @@ try {
         exit;
     }
 
-    $query = $pdo->prepare('SELECT id, nombre, correo, rol, activo FROM usuarios WHERE google_subject = ?');
+    $query = $pdo->prepare('SELECT * FROM usuarios WHERE google_subject = ?');
     $query->execute([$identity['subject']]);
     $account = $query->fetch();
     if (!$account) {
@@ -141,6 +145,11 @@ $_SESSION['usuario'] = [
     'nombre' => $account['nombre'],
     'correo' => $account['correo'],
     'rol' => $account['rol'],
+    'version_acceso' => (int) ($account['version_acceso'] ?? 0),
 ];
-header('Location: ' . url($destination === 'ingresar.php?destino=cuenta' ? 'mi-cuenta.php' : 'mis-reportes.php'), true, 303);
+header('Location: ' . url(match ($destination) {
+    'ingresar.php?destino=cuenta' => 'mi-cuenta.php',
+    'ingresar.php?destino=veterinaria' => 'panel-adopciones.php',
+    default => 'mis-reportes.php',
+}), true, 303);
 exit;

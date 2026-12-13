@@ -141,7 +141,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     <link rel="stylesheet" href="<?= h(url('assets/app.css?v=20261106-black')) ?>">
     <link rel="stylesheet" href="<?= h(url('assets/pages/forms.css?v=20261129-picker')) ?>">
     <script src="<?= h(url('assets/photo-picker.js?v=20261207-idiomas')) ?>" defer></script>
-    <link rel="stylesheet" href="<?= h(url('assets/pages/reportar.css?v=20261129-formulario')) ?>">
+    <link rel="stylesheet" href="<?= h(url('assets/pages/reportar.css?v=20261212-publicar')) ?>">
     <script src="<?= h(url('assets/pages/reportar-foto.js?v=20261207-idiomas')) ?>" defer></script>
     <?php include __DIR__ . '/partials/mapa-estilos.php'; ?>
 </head>
@@ -320,11 +320,12 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             <div class="notice report-location-notice">
                 La ubicación es obligatoria para ayudar a encontrar coincidencias. Marca un lugar público cercano, no necesariamente la dirección exacta de tu vivienda.
             </div>
+
+            <div class="report-submit-bar">
+                <p><?= h(tr('Revisa la foto, los datos y la ubicación antes de publicar.')) ?></p>
+                <button type="submit" class="publish-button"><span><?= h(tr('Publicar reporte')) ?></span><span aria-hidden="true">→</span></button>
+            </div>
         </aside>
-        <div class="report-submit-bar">
-            <p><?= h(tr('¿Todo listo?')) ?><small><?= h(tr('Revisa la foto, los datos y la ubicación antes de publicar.')) ?></small></p>
-            <button type="submit" class="publish-button"><span><?= h(tr('Publicar reporte')) ?></span><span aria-hidden="true">→</span></button>
-        </div>
     </form>
 </main>
 

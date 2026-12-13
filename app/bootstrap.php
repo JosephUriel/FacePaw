@@ -27,6 +27,9 @@ if (getenv('VERCEL') === '1') {
     'google_client_id' => (string) getenv('FACEPAW_GOOGLE_CLIENT_ID'),
     'google_client_secret' => (string) getenv('FACEPAW_GOOGLE_CLIENT_SECRET'),
     'google_redirect_uri' => (string) getenv('FACEPAW_GOOGLE_REDIRECT_URI'),
+    'resend_api_key' => (string) getenv('FACEPAW_RESEND_API_KEY'),
+    'gmail_app_password' => (string) getenv('FACEPAW_GMAIL_APP_PASSWORD'),
+    'recovery_from' => (string) getenv('FACEPAW_RECOVERY_FROM'),
     'demo_mode' => false,
   ]);
 }
@@ -101,7 +104,29 @@ function db_duplicado(PDOException $error): bool {
 }
 function h($v): string { return htmlspecialchars((string)$v, ENT_QUOTES, 'UTF-8'); }
 function url(string $path=''): string { global $config; return rtrim($config['base_url'] ?? '', '/') . '/' . ruta_publica($path); }
-function logged_user(): ?array { return $_SESSION['usuario'] ?? null; }
+function logged_user(): ?array {
+  static $verificado = null;
+  $user = $_SESSION['usuario'] ?? null;
+  if (!$user) return null;
+  $version = (int) ($user['version_acceso'] ?? 0);
+  $clave = [(int) $user['id'], $version];
+  if ($verificado === $clave) return $user;
+  try {
+    $consulta = db()->prepare('SELECT version_acceso FROM usuarios WHERE id = ? AND activo = 1');
+    $consulta->execute([$user['id']]);
+    $versionActual = $consulta->fetchColumn();
+  } catch (PDOException $error) {
+    // Durante el despliegue, las sesiones previas siguen funcionando hasta aplicar la migración.
+    if (!in_array($error->getCode(), ['42S22', '42703'], true)) return null;
+    $versionActual = 0;
+  }
+  if ($versionActual === false || (int) $versionActual !== $version) {
+    unset($_SESSION['usuario']);
+    return null;
+  }
+  $verificado = $clave;
+  return $user;
+}
 function require_login(): void { if (!logged_user()) { header('Location: '.url('ingresar.php')); exit; } }
 function admin_activo(): bool {
   $user = logged_user();

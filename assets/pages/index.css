@@ -43,6 +43,8 @@
   scroll-margin-top: 6rem;
 }
 
+.home-page #adopciones { scroll-margin-top: 6.5rem; }
+
 .home-reports .home-section-heading h2, .adoption-home .home-section-heading h2 {
   font-size: clamp(1.8rem, 4vw, 3rem);
   font-weight: 780;
@@ -426,16 +428,27 @@
 }
 
 @media (min-width: 601px) {
-  .home-report-content, .adoption-home .adoption-card-body {
+  .home-report-content {
     min-height: 14rem;
   }
+
+  .adoption-home .adoption-grid { grid-template-columns: repeat(3, minmax(0, 18rem)); }
+  .adoption-home .adoption-card-body { padding: .9rem 1rem; }
+  .adoption-home .adoption-card-body h3 { font-size: 1.35rem; }
+  .adoption-home .adoption-description { -webkit-line-clamp: 2; }
 
   .home-carousel + .carousel-controls {
     display: none;
   }
 }
 
+@media (min-width: 601px) and (max-width: 820px) {
+  .adoption-home .adoption-grid { grid-template-columns: repeat(2, minmax(0, 18rem)); }
+}
+
 @media (max-width: 600px) {
+  .home-page #adopciones { scroll-margin-top: 4.5rem; }
+
   .home-report-grid.home-carousel, .adoption-home .adoption-grid.home-carousel {
     display: flex;
     gap: .75rem;

@@ -20,7 +20,9 @@ if (password_verify($nueva, $hash)) {
 }
 
 $token = bin2hex(random_bytes(32));
-$pdo->prepare("UPDATE usuarios SET password_hash = ?, api_token = ? WHERE id = ?")
-    ->execute([password_hash($nueva, PASSWORD_DEFAULT), $token, $u['id']]);
+$column = db_postgres($pdo) ? 'password_hash' : 'BINARY password_hash';
+$update = $pdo->prepare("UPDATE usuarios SET password_hash = ?, api_token = ? WHERE id = ? AND activo = 1 AND $column = ?");
+$update->execute([password_hash($nueva, PASSWORD_DEFAULT), $token, $u['id'], $hash]);
+if ($update->rowCount() !== 1) out(["error" => "Vuelve a iniciar sesión"], 401);
 
 out(["ok" => true, "token" => $token]);
