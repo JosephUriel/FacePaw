@@ -1,5 +1,7 @@
 <?php
 
+require_once __DIR__ . '/recuperacion-correo.php';
+
 const RECUPERACION_VIGENCIA = 900;
 const RECUPERACION_ENVIO_MS = 7000;
 
@@ -70,16 +72,21 @@ function recuperacion_enviar(string $correo, string $enlace): bool
     $texto = tr('Abre este enlace para elegir una nueva contraseña. Vence en 15 minutos y se puede usar una sola vez.') . "\n\n"
         . $enlace . "\n\n" . tr('Si no solicitaste este cambio, puedes ignorar el mensaje.');
     $asunto = tr('Restablece tu contraseña de FacePaw');
+    $html = recuperacion_correo_html($enlace);
     if (recuperacion_local()) {
         // XAMPP para Windows. Mailpit recibe el mensaje en esta misma PC.
         ini_set('SMTP', '127.0.0.1');
         ini_set('smtp_port', '1025');
         ini_set('sendmail_from', $config['recovery_from']);
-        return @mail($correo, '=?UTF-8?B?' . base64_encode($asunto) . '?=', str_replace("\n", "\r\n", $texto),
-            ['From' => 'FacePaw <' . $config['recovery_from'] . '>', 'Content-Type' => 'text/plain; charset=UTF-8']);
+        [$tipo, $cuerpo] = recuperacion_correo_mime($texto, $html);
+        return @mail($correo, '=?UTF-8?B?' . base64_encode($asunto) . '?=', $cuerpo, [
+            'From' => 'FacePaw <' . $config['recovery_from'] . '>',
+            'MIME-Version' => '1.0',
+            'Content-Type' => $tipo,
+        ]);
     }
     if (empty($config['resend_api_key'])) {
-        return recuperacion_enviar_gmail($correo, $asunto, $texto);
+        return recuperacion_enviar_gmail($correo, $asunto, $texto, $html);
     }
     $curl = curl_init('https://api.resend.com/emails');
     curl_setopt_array($curl, [
@@ -90,6 +97,7 @@ function recuperacion_enviar(string $correo, string $enlace): bool
             'to' => [$correo],
             'subject' => $asunto,
             'text' => $texto,
+            'html' => $html,
         ], JSON_THROW_ON_ERROR | JSON_UNESCAPED_UNICODE),
         CURLOPT_RETURNTRANSFER => true,
         CURLOPT_CONNECTTIMEOUT_MS => 1100,
@@ -100,10 +108,11 @@ function recuperacion_enviar(string $correo, string $enlace): bool
     return $estado >= 200 && $estado < 300;
 }
 
-function recuperacion_enviar_gmail(string $correo, string $asunto, string $texto): bool
+function recuperacion_enviar_gmail(string $correo, string $asunto, string $texto, string $html): bool
 {
     global $config;
     $remitente = $config['recovery_from'];
+    [$tipo, $cuerpo] = recuperacion_correo_mime($texto, $html);
     $mensaje = implode("\r\n", [
         'Date: ' . gmdate(DATE_RFC2822),
         'From: FacePaw <' . $remitente . '>',
@@ -111,11 +120,9 @@ function recuperacion_enviar_gmail(string $correo, string $asunto, string $texto
         'Subject: =?UTF-8?B?' . base64_encode($asunto) . '?=',
         'Message-ID: <' . bin2hex(random_bytes(16)) . '@facepaw.vercel.app>',
         'MIME-Version: 1.0',
-        'Content-Type: text/plain; charset=UTF-8',
-        'Content-Transfer-Encoding: quoted-printable',
+        'Content-Type: ' . $tipo,
         '',
-        quoted_printable_encode(str_replace("\n", "\r\n", $texto)),
-        '',
+        $cuerpo,
     ]);
     $limite = hrtime(true) + RECUPERACION_ENVIO_MS * 1_000_000;
     $contexto = stream_context_create(['ssl' => [
