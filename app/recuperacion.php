@@ -27,7 +27,8 @@ function recuperacion_disponible(): bool
     global $config;
     return recuperacion_base() !== null && filter_var($config['recovery_from'] ?? '', FILTER_VALIDATE_EMAIL)
         && (recuperacion_local() ? (function_exists('mail') && !ini_get('sendmail_path'))
-            : (function_exists('curl_init') && (!empty($config['resend_api_key']) || recuperacion_gmail_clave() !== '')));
+            : (!empty($config['resend_api_key']) ? function_exists('curl_init')
+                : (recuperacion_gmail_clave() !== '' && in_array('tls', stream_get_transports(), true))));
 }
 
 function recuperacion_gmail_clave(): string
@@ -108,7 +109,7 @@ function recuperacion_enviar_gmail(string $correo, string $asunto, string $texto
         'From: FacePaw <' . $remitente . '>',
         'To: <' . $correo . '>',
         'Subject: =?UTF-8?B?' . base64_encode($asunto) . '?=',
-        'Message-ID: <' . bin2hex(random_bytes(16)) . '@gmail.com>',
+        'Message-ID: <' . bin2hex(random_bytes(16)) . '@facepaw.vercel.app>',
         'MIME-Version: 1.0',
         'Content-Type: text/plain; charset=UTF-8',
         'Content-Transfer-Encoding: quoted-printable',
@@ -116,51 +117,80 @@ function recuperacion_enviar_gmail(string $correo, string $asunto, string $texto
         quoted_printable_encode(str_replace("\n", "\r\n", $texto)),
         '',
     ]);
-    $archivo = fopen('php://temp', 'w+b');
-    fwrite($archivo, $mensaje);
+    $limite = hrtime(true) + RECUPERACION_ENVIO_MS * 1_000_000;
+    $contexto = stream_context_create(['ssl' => [
+        'verify_peer' => true,
+        'verify_peer_name' => true,
+        'peer_name' => 'smtp.gmail.com',
+    ]]);
+    $conexion = @stream_socket_client('tls://smtp.gmail.com:465', $codigo, $detalle, 3, STREAM_CLIENT_CONNECT, $contexto);
+    if ($conexion === false) {
+        error_log('FacePaw Gmail: fallo de conexión TLS, código=' . (int) $codigo);
+        return false;
+    }
     try {
-        $configCurl = [
-            CURLOPT_USERNAME => $remitente,
-            CURLOPT_PASSWORD => recuperacion_gmail_clave(),
-            CURLOPT_MAIL_FROM => '<' . $remitente . '>',
-            CURLOPT_MAIL_RCPT => ['<' . $correo . '>'],
-            CURLOPT_UPLOAD => true,
-            CURLOPT_INFILE => $archivo,
-            CURLOPT_INFILESIZE => strlen($mensaje),
-            CURLOPT_RETURNTRANSFER => true,
-            CURLOPT_SSL_VERIFYPEER => true,
-            CURLOPT_SSL_VERIFYHOST => 2,
-            CURLOPT_CONNECTTIMEOUT_MS => 2200,
-            CURLOPT_USE_SSL => CURLUSESSL_ALL,
-        ];
-        $protocolos = curl_version()['protocols'];
-        $destinos = [];
-        if (in_array('smtps', $protocolos, true)) $destinos[] = 'smtps://smtp.gmail.com:465';
-        if (in_array('smtp', $protocolos, true)) $destinos[] = 'smtp://smtp.gmail.com:587';
-        if (!$destinos) {
-            error_log('FacePaw Gmail: cURL no admite SMTP en este servidor.');
+        return recuperacion_smtp_enviar($conexion, $remitente, recuperacion_gmail_clave(), $correo, $mensaje, $limite);
+    } finally {
+        fclose($conexion);
+    }
+}
+
+function recuperacion_smtp_enviar($conexion, string $remitente, string $clave, string $correo, string $mensaje, int $limite): bool
+{
+    $datos = preg_replace('/^\./m', '..', $mensaje) . '.';
+    $pasos = [
+        ['saludo', null, [220]],
+        ['ehlo', 'EHLO facepaw.vercel.app', [250]],
+        ['inicio de autenticación', 'AUTH LOGIN', [334]],
+        ['usuario', base64_encode($remitente), [334]],
+        ['autenticación', base64_encode($clave), [235]],
+        ['remitente', 'MAIL FROM:<' . $remitente . '>', [250]],
+        ['destinatario', 'RCPT TO:<' . $correo . '>', [250, 251]],
+        ['datos', 'DATA', [354]],
+        ['entrega', $datos, [250]],
+    ];
+    foreach ($pasos as [$fase, $comando, $esperados]) {
+        $enviado = $comando === null || recuperacion_smtp_escribir($conexion, $comando . "\r\n", $limite);
+        $codigo = $enviado ? recuperacion_smtp_leer($conexion, $limite) : null;
+        if (!in_array($codigo, $esperados, true)) {
+            error_log('FacePaw Gmail: fallo en ' . $fase . ', SMTP=' . ($codigo ?? 'sin respuesta'));
             return false;
         }
-
-        $inicio = hrtime(true);
-        foreach ($destinos as $i => $destino) {
-            rewind($archivo);
-            $curl = curl_init($destino);
-            $restante = max(1, RECUPERACION_ENVIO_MS - intdiv(hrtime(true) - $inicio, 1_000_000));
-            $timeout = $i === 0 && count($destinos) > 1 ? min(3000, $restante) : $restante;
-            curl_setopt_array($curl, $configCurl + [CURLOPT_TIMEOUT_MS => $timeout]);
-            $ok = curl_exec($curl) !== false;
-            $estado = (int) curl_getinfo($curl, CURLINFO_RESPONSE_CODE);
-            $error = curl_errno($curl);
-            if ($ok && $estado >= 200 && $estado < 300) return true;
-            error_log('FacePaw Gmail: puerto=' . (int) parse_url($destino, PHP_URL_PORT) . ', curl=' . $error . ', smtp=' . $estado);
-            // Solo cambia de puerto ante un fallo de conexión o TLS antes del envío.
-            if ($estado !== 0 || !in_array($error, [1, 5, 6, 7, 28, 35, 60], true)) return false;
-        }
-        return false;
-    } finally {
-        fclose($archivo);
     }
+    error_log('FacePaw Gmail: mensaje aceptado por Gmail.');
+    return true;
+}
+
+function recuperacion_smtp_timeout($conexion, int $limite): bool
+{
+    $restante = intdiv($limite - hrtime(true), 1000);
+    return $restante > 0 && stream_set_timeout($conexion, intdiv($restante, 1_000_000), $restante % 1_000_000);
+}
+
+function recuperacion_smtp_escribir($conexion, string $datos, int $limite): bool
+{
+    while ($datos !== '') {
+        if (!recuperacion_smtp_timeout($conexion, $limite)) return false;
+        $escrito = @fwrite($conexion, $datos);
+        if (!$escrito) return false;
+        $datos = substr($datos, $escrito);
+    }
+    return true;
+}
+
+function recuperacion_smtp_leer($conexion, int $limite): ?int
+{
+    $codigo = null;
+    for ($i = 0; $i < 40 && recuperacion_smtp_timeout($conexion, $limite); $i++) {
+        $linea = @fgets($conexion, 1024);
+        if ($linea === false || !str_ends_with($linea, "\r\n")
+            || !preg_match('/^(\d{3})([ -]|\r\n)/', $linea, $partes)) return null;
+        $actual = (int) $partes[1];
+        if ($codigo !== null && $codigo !== $actual) return null;
+        if ($partes[2] !== '-') return $actual;
+        $codigo = $actual;
+    }
+    return null;
 }
 
 function recuperacion_solicitar(PDO $pdo, string $correo, bool $veterinaria): void
