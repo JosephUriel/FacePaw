@@ -1,7 +1,7 @@
 <?php
 
 const RECUPERACION_VIGENCIA = 900;
-const RECUPERACION_ENVIO_MS = 4000;
+const RECUPERACION_ENVIO_MS = 7000;
 
 function recuperacion_base(): ?string
 {
@@ -118,10 +118,8 @@ function recuperacion_enviar_gmail(string $correo, string $asunto, string $texto
     ]);
     $archivo = fopen('php://temp', 'w+b');
     fwrite($archivo, $mensaje);
-    rewind($archivo);
     try {
-        $curl = curl_init('smtps://smtp.gmail.com:465');
-        curl_setopt_array($curl, [
+        $configCurl = [
             CURLOPT_USERNAME => $remitente,
             CURLOPT_PASSWORD => recuperacion_gmail_clave(),
             CURLOPT_MAIL_FROM => '<' . $remitente . '>',
@@ -132,12 +130,34 @@ function recuperacion_enviar_gmail(string $correo, string $asunto, string $texto
             CURLOPT_RETURNTRANSFER => true,
             CURLOPT_SSL_VERIFYPEER => true,
             CURLOPT_SSL_VERIFYHOST => 2,
-            CURLOPT_CONNECTTIMEOUT_MS => 1800,
-            CURLOPT_TIMEOUT_MS => RECUPERACION_ENVIO_MS,
-        ]);
-        $ok = curl_exec($curl) !== false;
-        $estado = curl_getinfo($curl, CURLINFO_RESPONSE_CODE);
-        return $ok && $estado >= 200 && $estado < 300;
+            CURLOPT_CONNECTTIMEOUT_MS => 2200,
+            CURLOPT_USE_SSL => CURLUSESSL_ALL,
+        ];
+        $protocolos = curl_version()['protocols'];
+        $destinos = [];
+        if (in_array('smtps', $protocolos, true)) $destinos[] = 'smtps://smtp.gmail.com:465';
+        if (in_array('smtp', $protocolos, true)) $destinos[] = 'smtp://smtp.gmail.com:587';
+        if (!$destinos) {
+            error_log('FacePaw Gmail: cURL no admite SMTP en este servidor.');
+            return false;
+        }
+
+        $inicio = hrtime(true);
+        foreach ($destinos as $i => $destino) {
+            rewind($archivo);
+            $curl = curl_init($destino);
+            $restante = max(1, RECUPERACION_ENVIO_MS - intdiv(hrtime(true) - $inicio, 1_000_000));
+            $timeout = $i === 0 && count($destinos) > 1 ? min(3000, $restante) : $restante;
+            curl_setopt_array($curl, $configCurl + [CURLOPT_TIMEOUT_MS => $timeout]);
+            $ok = curl_exec($curl) !== false;
+            $estado = (int) curl_getinfo($curl, CURLINFO_RESPONSE_CODE);
+            $error = curl_errno($curl);
+            if ($ok && $estado >= 200 && $estado < 300) return true;
+            error_log('FacePaw Gmail: puerto=' . (int) parse_url($destino, PHP_URL_PORT) . ', curl=' . $error . ', smtp=' . $estado);
+            // Solo cambia de puerto ante un fallo de conexión o TLS antes del envío.
+            if ($estado !== 0 || !in_array($error, [1, 5, 6, 7, 28, 35, 60], true)) return false;
+        }
+        return false;
     } finally {
         fclose($archivo);
     }
