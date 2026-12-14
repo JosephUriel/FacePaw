@@ -20,9 +20,13 @@ if (!in_array($method, ['GET', 'POST'], true)) {
     out(['error' => 'Método no permitido.'], 405);
 }
 
-$settings = google_oauth_settings();
+// Android verifica el ID token con el cliente web, sin necesitar su secreto ni su URL de retorno.
+$clientId = trim((string) ($config['google_client_id'] ?? ''));
+if ($clientId === '') {
+    $clientId = google_oauth_settings()['client_id'] ?? '';
+}
 $autoload = __DIR__ . '/../app/google-mobile/vendor/autoload.php';
-if (!$settings || !is_file($autoload)) {
+if ($clientId === '' || !is_file($autoload)) {
     out(['error' => 'El acceso con Google aún no está configurado en FacePaw.'], 503);
 }
 require_once $autoload;
@@ -31,7 +35,7 @@ if (!class_exists(AccessToken::class)) {
 }
 
 if ($method === 'GET') {
-    out(['client_id' => $settings['client_id']]);
+    out(['client_id' => $clientId]);
 }
 
 $data = json_decode(file_get_contents('php://input', false, null, 0, 8193), true);
@@ -43,14 +47,14 @@ if (!is_string($token) || strlen($token) > 8192 ||
 
 try {
     $handler = HttpHandlerFactory::build(new Client(['connect_timeout' => 4, 'timeout' => 8]));
-    $claims = (new AccessToken($handler))->verify($token, ['audience' => $settings['client_id']]);
+    $claims = (new AccessToken($handler))->verify($token, ['audience' => $clientId]);
 } catch (Throwable $e) {
     out(['error' => 'No pudimos verificar tu acceso con Google. Inténtalo otra vez.'], 503);
 }
 
 $subject = $claims['sub'] ?? null;
 $email = $claims['email'] ?? null;
-if (!$claims || ($claims['aud'] ?? null) !== $settings['client_id'] ||
+if (!$claims || ($claims['aud'] ?? null) !== $clientId ||
     !in_array($claims['iss'] ?? null, ['https://accounts.google.com', 'accounts.google.com'], true) ||
     !is_int($claims['exp'] ?? null) || $claims['exp'] <= time() ||
     !is_string($subject) || !preg_match('/^[\x21-\x7e]{1,255}$/D', $subject) ||

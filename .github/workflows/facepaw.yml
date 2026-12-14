@@ -1,0 +1,36 @@
+name: FacePaw
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: facepaw-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  validate:
+    name: Validar web, API e IA
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Comprobar PHP y Python
+        run: |
+          set -euo pipefail
+          git ls-files -z '*.php' | xargs -0 -n 1 php -l
+          python3 -m compileall -q ia-service
+          test -f index.php && test -f api/login_google.php
+          test -f ia-service/main.py
+      - name: Verificar las dependencias de Google
+        working-directory: app/google-mobile
+        run: |
+          composer install --no-plugins --no-scripts --no-dev --prefer-dist --no-progress --no-interaction
+          php -r 'require "vendor/autoload.php"; exit(class_exists("Google\\Auth\\AccessToken") ? 0 : 1);'
