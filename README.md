@@ -19,6 +19,30 @@ tupoint-mascotas/
 
 Las páginas y recursos que antes estaban dentro de `public/` ahora están en la raíz del proyecto. En XAMPP abre `http://localhost/tupoint-mascotas/`. En producción, sube las páginas, `api/`, `assets/`, `partials/` y `uploads/` al document root del sitio; guarda `app/`, `database/` e `ia-service/` fuera del document root.
 
+## Publicar en facepaw.dev
+
+Desde la rama `main`, revisa los cambios y añade solo los archivos que quieras publicar. Por ejemplo, para actualizar la portada usa estos comandos en la carpeta del proyecto.
+
+```bash
+git status --short
+git add -- index.php
+git diff --cached
+git commit -m "Actualiza la portada"
+git push origin main
+```
+
+El [flujo FacePaw](https://github.com/JosephUriel/FacePaw/actions/workflows/facepaw.yml) valida PHP, Python y las dependencias de Google. El VPS consulta `main` cada minuto y publica únicamente el último commit con una ejecución de push correcta. Las solicitudes de cambios se validan sin publicarse. El estado verde de Actions confirma las pruebas de GitHub. Para comprobar la publicación, consulta el enlace de versión y los registros en el VPS.
+
+```bash
+readlink -f /var/www/facepaw/current
+systemctl list-timers facepaw-deploy.timer
+journalctl -u facepaw-deploy.service -n 20 --no-pager
+```
+
+La web y la API usan versiones separadas de la configuración privada, las fotos y la base de datos. Los cambios en `ia-service/` actualizan el servicio Python con los modelos instalados. Los cambios de esquema SQL, modelos, infraestructura y APK requieren su propio despliegue. Los scripts de `deployment/vps/` documentan la instalación del servidor y no se reinstalan automáticamente desde Git.
+
+Si falla la verificación posterior al cambio, el servidor restaura la versión anterior del código. Corrige el problema y envía un commit nuevo. Para revertir un cambio de aplicación publicado usa `git revert <commit>` y después `git push origin main`.
+
 ## Instalación PHP
 
 1. Crea la base de datos en phpMyAdmin y ejecuta `database/schema.sql`. Para datos ficticios, ejecuta también `database/seed-demo.sql`.
