@@ -1,0 +1,27 @@
+.clinic-profile.form-card { max-width:none; margin:0 0 1.5rem; padding:clamp(16px,3vw,28px); }
+.clinic-profile h2 { margin:0; font-size:1.35rem; }
+.clinic-grid { display:grid; grid-template-columns:minmax(0, .9fr) minmax(0, 1.2fr); gap:1.5rem; margin:1.2rem 0; }
+.clinic-fields { display:grid; gap:1rem; align-content:start; }
+.clinic-fields .field { display:grid; gap:6px; margin:0; min-width:0; }
+.clinic-fields input[type=text] { width:100%; min-width:0; padding:11px; border:1px solid var(--line); border-radius:10px; font:inherit; }
+.clinic-fields input[type=checkbox] { width:18px; height:18px; vertical-align:middle; accent-color:#09745f; }
+.clinic-upload { display:grid; grid-template-columns:78px minmax(0,1fr); gap:14px; align-items:center; }
+.clinic-upload img { width:78px; height:78px; object-fit:contain; border-radius:16px; border:1px solid var(--line); }
+.clinic-upload input { width:100%; }
+.clinic-upload small, #clinic-status { font-size:.84rem; color:#526477; }
+#clinic-map { height:280px; border-radius:14px; border:1px solid var(--line); isolation:isolate; margin-bottom:.75rem; }
+.map-type-filters [data-type=veterinarias] { grid-column:1/-1; }
+.clinic-marker > div { box-sizing:border-box; display:grid; place-items:center; width:42px; height:42px; border-radius:50% 50% 50% 4px; transform:rotate(-45deg); border:3px solid #125da2; background:white; box-shadow:0 3px 9px #10294344; }
+.clinic-marker img, .clinic-marker span { transform:rotate(45deg); color:#125da2; }
+.clinic-marker img { width:34px; height:34px; object-fit:contain; border-radius:50%; }
+.map-report-card.clinic-card > img { object-fit:contain; background:white; }
+.clinic-card .map-report-state { color:#125da2; background:#e4f2ff; }
+.clinic-popup { display:grid; justify-items:center; gap:6px; padding:18px; text-align:center; min-width:165px; max-width:225px; overflow-wrap:anywhere; font:14px/1.4 Inter,sans-serif; }
+.clinic-popup small { color:#125da2; font-weight:700; }
+.clinic-popup strong { font-size:17px; }
+.clinic-popup img { width:64px; height:64px; object-fit:contain; }
+.clinic-popup a { color:white; background:#125da2; border-radius:9px; padding:9px 16px; font-weight:700; }
+@media(max-width:760px) {
+  .clinic-grid { grid-template-columns:minmax(0,1fr); gap:16px; }
+  #clinic-map { height:245px; }
+}

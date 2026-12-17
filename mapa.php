@@ -1,6 +1,8 @@
 <?php
 require_once __DIR__ . '/app/bootstrap.php';
 require_once __DIR__ . '/app/campanas.php';
+require_once __DIR__ . '/app/veterinarias-mapa.php';
+$clinics = [];
 
 $reports = [];
 $dbError = false;
@@ -21,6 +23,11 @@ try {
 
 if (isset($pdo)) {
     try {
+        $clinics = veterinarias_publicas($pdo);
+    } catch (PDOException $e) {
+        if (!db_tabla_ausente($e)) error_log($e->getMessage());
+    }
+    try {
         $campaigns = sedes_publicas_campanas($pdo);
     } catch (PDOException $e) {
         if (!db_tabla_ausente($e)) error_log($e->getMessage());
@@ -37,7 +44,7 @@ function photo_url(?string $p): string {
 <head>
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title><?= h(tr('Mapa de mascotas y campañas · FacePaw')) ?></title>
+    <title><?= h(tr('Mapa de mascotas, campañas y veterinarias')) ?> · FacePaw</title>
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&family=Plus+Jakarta+Sans:wght@600;700;800&display=swap" rel="stylesheet">
@@ -45,18 +52,19 @@ function photo_url(?string $p): string {
     <link rel="stylesheet" href="<?= h(url('assets/app.css?v=20261106-black')) ?>">
     <?php include __DIR__ . '/partials/mapa-estilos.php'; ?>
     <link rel="stylesheet" href="<?= h(url('assets/pages/mapa.css?v=20261128-radar')) ?>">
+    <link rel="stylesheet" href="<?= h(url('assets/pages/veterinarias-mapa.css?v=1')) ?>">
 </head>
 <body class="map-page-body">
 
 <?php include __DIR__ . '/partials/nav.php'; ?>
 
 <main class="map-stage">
-    <div id="map" class="petlocate-map" role="region" aria-label="<?= h(tr('Mapa de reportes de mascotas y campañas veterinarias')) ?>"></div>
+    <div id="map" class="petlocate-map" role="region" aria-label="<?= h(tr('Mapa de mascotas, campañas y veterinarias')) ?>"></div>
 
     <div class="map-toolbar">
         <div class="map-search" role="search" aria-label="<?= h(tr('Buscar en el mapa')) ?>">
             <span class="material-symbols-outlined" aria-hidden="true">search</span>
-            <input id="search-input" type="search" placeholder="<?= h(tr('Mascota, campaña o zona')) ?>" aria-label="<?= h(tr('Busca una mascota, campaña o zona')) ?>" autocomplete="off">
+            <input id="search-input" type="search" placeholder="<?= h(tr('Mascota, veterinaria, campaña o zona')) ?>" aria-label="<?= h(tr('Mascota, veterinaria, campaña o zona')) ?>" autocomplete="off">
         </div>
         <?php if ($dbError): ?>
             <p id="map-data-error" class="map-notice" role="status"><?= h(tr('No se pudieron cargar los reportes. Intenta recargar la página.')) ?></p>
@@ -83,6 +91,7 @@ function photo_url(?string $p): string {
                         <button type="button" data-type="perdida" aria-pressed="false"><?= h(tr('Perdidas')) ?></button>
                         <button type="button" data-type="encontrada" aria-pressed="false"><?= h(tr('Encontradas')) ?></button>
                         <button type="button" data-type="campanas" aria-pressed="false"><?= h(tr('Campañas')) ?></button>
+                        <button type="button" data-type="veterinarias" aria-pressed="false"><?= h(tr('Veterinarias')) ?></button>
                     </div>
                 </fieldset>
                 <label for="species-filter"><?= h(tr('Especie del reporte')) ?></label>
@@ -126,7 +135,7 @@ function photo_url(?string $p): string {
         </details>
     </div>
 
-    <?php if ($reports || $campaigns): ?>
+    <?php if ($reports || $campaigns || $clinics): ?>
         <section id="map-results" class="map-results" aria-label="<?= h(tr('Resultados visibles en el mapa')) ?>">
             <div class="map-results-heading">
                 <h1 id="map-results-count" aria-live="polite"><?= h(tr('Resultados del mapa')) ?></h1>
@@ -154,6 +163,21 @@ function photo_url(?string $p): string {
                                     <?= !isset($r['latitud'], $r['longitud']) ? 'disabled' : '' ?>><?= h(tr('Ubicar')) ?></button>
                                 <a href="<?= h(url('detalle.php?id=' . (int) $r['id'])) ?>">Ficha →</a>
                             </div>
+                        </div>
+                    </article>
+                <?php endforeach; ?>
+                <?php foreach ($clinics as $v): ?>
+                    <article class="map-report-card clinic-card" data-clinic-id="<?= (int)$v['id'] ?>">
+                        <?php if ($v['logo']): ?>
+                            <img src="<?= h(url($v['logo'])) ?>" alt="" loading="lazy">
+                        <?php else: ?>
+                            <span class="map-campaign-thumbnail material-symbols-outlined" aria-hidden="true">local_hospital</span>
+                        <?php endif; ?>
+                        <div class="map-report-info">
+                            <span class="map-report-state"><?= h(tr('Veterinaria')) ?></span>
+                            <h2><?= h($v['nombre']) ?></h2>
+                            <p><?= h(implode(', ',array_filter([$v['direccion'], $v['distrito']]))) ?></p>
+                            <div class="map-report-links"><button type="button" onclick="focusClinic(<?= (int)$v['id'] ?>)"><?= h(tr('Ubicar')) ?></button></div>
                         </div>
                     </article>
                 <?php endforeach; ?>
@@ -196,6 +220,10 @@ const rawPoints = <?= json_encode(array_map(fn($r) => [
     'img'     => photo_url($r['archivo']),
     'url'     => url('detalle.php?id=' . (int) $r['id']),
 ], $reports), JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES | JSON_INVALID_UTF8_SUBSTITUTE | JSON_HEX_TAG) ?>;
+const clinicPoints = <?= json_encode(array_map(static fn($v) => [
+    'id' => (int)$v['id'], 'name' => $v['nombre'], 'district' => $v['distrito'], 'address' => $v['direccion'],
+    'logo' => $v['logo'] ? url($v['logo']) : null, 'lat' => (float)$v['latitud'], 'lng' => (float)$v['longitud']
+], $clinics), JSON_HEX_TAG | JSON_INVALID_UTF8_SUBSTITUTE) ?>;
 const campaignPoints = <?= json_encode(array_map(static fn ($sede) => [
     'id' => (int) $sede['id'],
     'title' => $sede['titulo'],
@@ -217,6 +245,9 @@ const mapText = <?= json_encode(array_map('tr', [
     'report' => 'reporte',
     'reports' => 'reportes',
     'venue' => 'sede de campaña',
+    'clinic' => 'Veterinaria',
+    'clinics' => 'Veterinarias',
+    'directions' => 'Cómo llegar',
     'venues' => 'sedes de campaña',
     'noResults' => 'No hay resultados para esta búsqueda.',
     'noVenues' => 'No hay sedes de campaña para esta búsqueda.',
@@ -242,6 +273,7 @@ configurePetLocateMap(map);
 const markersLayer = L.layerGroup().addTo(map);
 const markersMap = new Map();
 const campaignMarkers = new Map();
+const clinicMarkers = new Map();
 let currentType = '';
 let currentSpecies = '';
 let currentDistrict = '';
@@ -377,6 +409,32 @@ function renderCampaignMarkers() {
     }
 }
 
+function renderClinicMarkers() {
+    clinicMarkers.clear();
+    if ((currentType && currentType !== 'veterinarias') || currentSector || currentSpecies) return;
+    for (const v of clinicPoints) {
+        const address = [v.address,v.district].filter(Boolean).join(', ');
+        if (!normalizeSearch(address).includes(currentDistrict)) continue;
+        if (!normalizeSearch([v.name,address,mapText.clinic].join(' ')).includes(currentQuery)) continue;
+        const logo = v.logo ? '<img alt="" src="' + escapeHtml(v.logo) + '">'
+            : '<span class="material-symbols-outlined">local_hospital</span>';
+        const icon = L.divIcon({className:'clinic-marker', html:'<div>'+logo+'</div>',
+            iconSize:[42,50], iconAnchor:[21,49], popupAnchor:[0,-45]});
+        const pin = L.marker([v.lat,v.lng], {icon, title:v.name, riseOnHover:true});
+        const route = 'https://www.google.com/maps/dir/?api=1&destination=' + v.lat + ',' + v.lng;
+        pin.bindPopup('<div class="clinic-popup">'+logo+'<small>'+escapeHtml(mapText.clinic)+'</small><strong>'+
+            escapeHtml(v.name)+'</strong><span>'+escapeHtml(address)+'</span><a target="_blank" rel="noopener noreferrer" href="'+
+            route+'">'+escapeHtml(mapText.directions)+' ↗</a></div>');
+        pin.on('click', () => highlightCard(v.id, 'clinic'));
+        pin.addTo(markersLayer);
+        clinicMarkers.set(v.id, pin);
+    }
+}
+
+function focusClinic(id) {
+    focusMapMarker(id, clinicMarkers, 'clinic');
+}
+
 function renderMapAndList() {
     markersLayer.clearLayers();
     markersMap.clear();
@@ -429,9 +487,10 @@ function renderMapAndList() {
     });
 
     renderCampaignMarkers();
+    renderClinicMarkers();
 
     document.querySelectorAll('.map-report-card').forEach(card => {
-        card.hidden = card.dataset.campaignId
+        card.hidden = card.dataset.clinicId ? !clinicMarkers.has(Number(card.dataset.clinicId)) : card.dataset.campaignId
             ? !campaignMarkers.has(Number(card.dataset.campaignId))
             : !activeIds.has(Number(card.dataset.id));
         card.classList.remove('active-card');
@@ -441,13 +500,14 @@ function renderMapAndList() {
     const count = document.getElementById('map-results-count');
     const noResults = document.getElementById('no-cards-notice');
     const campaignCount = campaignMarkers.size;
-    const hasResults = filtered.length > 0 || campaignCount > 0;
+    const hasResults = filtered.length > 0 || campaignCount > 0 || clinicMarkers.size > 0;
     if (results) {
         results.hidden = !hasResults;
-        results.classList.toggle('campaign-results', currentType === 'campanas' || Boolean(currentSector));
+        results.classList.toggle('campaign-results', ['campanas','veterinarias'].includes(currentType) || Boolean(currentSector));
     }
     if (count) {
         const labels = [];
+        if (clinicMarkers.size) labels.push(clinicMarkers.size + ' ' + (clinicMarkers.size === 1 ? mapText.clinic : mapText.clinics));
         if (filtered.length) labels.push(`${filtered.length} ${filtered.length === 1 ? mapText.report : mapText.reports}`);
         if (campaignCount) labels.push(`${campaignCount} ${campaignCount === 1 ? mapText.venue : mapText.venues}`);
         count.textContent = labels.join(' · ');
@@ -487,7 +547,7 @@ function focusMapMarker(id, markers, campaign) {
 }
 
 function highlightCard(id, campaign = false) {
-    const field = campaign ? 'campaignId' : 'id';
+    const field = campaign === 'clinic' ? 'clinicId' : campaign ? 'campaignId' : 'id';
     let active;
     document.querySelectorAll('.map-report-card').forEach(card => {
         const matches = Number(card.dataset[field]) === id;
@@ -565,10 +625,10 @@ document.addEventListener('DOMContentLoaded', () => {
     const filterCount = document.getElementById('map-filter-count');
     const resetFilters = document.getElementById('reset-map-filters');
     const params = new URLSearchParams(window.location.search);
-    if (params.get('mostrar') === 'campanas') currentType = 'campanas';
+    if (['campanas','veterinarias'].includes(params.get('mostrar'))) currentType = params.get('mostrar');
 
     function addCampaignDistricts() {
-        const names = [...new Set(campaignPoints.map(sede => sede.district))];
+        const names = [...new Set([...campaignPoints, ...clinicPoints].map(sede => sede.district).filter(Boolean))];
         names.sort((a, b) => a.localeCompare(b, 'es'));
         for (const name of names) {
             const value = normalizeSearch(name).trim();
@@ -596,13 +656,14 @@ document.addEventListener('DOMContentLoaded', () => {
     }
 
     function fitCampaigns() {
-        if (!campaignMarkers.size) return;
-        const bounds = L.latLngBounds(Array.from(campaignMarkers.values(), marker => marker.getLatLng()));
+        const points = currentType === 'veterinarias' ? clinicMarkers : campaignMarkers;
+        if (!points.size) return;
+        const bounds = L.latLngBounds(Array.from(points.values(), marker => marker.getLatLng()));
         map.fitBounds(bounds, { maxZoom: 15, paddingTopLeft: [42, 80], paddingBottomRight: [42, 100] });
     }
 
     function applyFilters() {
-        species.disabled = currentType === 'campanas';
+        species.disabled = ['campanas','veterinarias'].includes(currentType);
         currentSpecies = species.disabled ? '' : species.value;
         currentDistrict = normalizeSearch(district.value);
         updateSectors();
@@ -617,6 +678,7 @@ document.addEventListener('DOMContentLoaded', () => {
         const activeLabel = count === 1 ? mapText.oneFilter : mapText.activeFilters.replace('{n}', count);
         filterSummary.setAttribute('aria-label', count ? `${mapText.filters}, ${activeLabel}` : mapText.filters);
         renderMapAndList();
+        if (currentType === 'veterinarias') fitCampaigns();
     }
 
     function scheduleCampaignExpiry() {
@@ -635,7 +697,8 @@ document.addEventListener('DOMContentLoaded', () => {
         renderMapAndList();
     });
     search.addEventListener('keydown', event => {
-        if (event.key !== 'Enter' || markersMap.size + campaignMarkers.size !== 1) return;
+        if (event.key !== 'Enter' || markersMap.size + campaignMarkers.size + clinicMarkers.size !== 1) return;
+        if (clinicMarkers.size) return focusClinic(clinicMarkers.keys().next().value);
         if (markersMap.size) focusPet(markersMap.keys().next().value);
         else focusCampaign(campaignMarkers.keys().next().value);
     });
@@ -689,6 +752,7 @@ document.addEventListener('DOMContentLoaded', () => {
     scheduleCampaignExpiry();
     if (currentType === 'campanas') fitCampaigns();
     const requestedId = Number(params.get('reporte'));
+    if (currentType === 'veterinarias') focusClinic(Number(params.get('clinica')));
     if (markersMap.has(requestedId)) focusPet(requestedId);
 });
 </script>

@@ -1,6 +1,7 @@
 <?php
 require_once __DIR__ . '/app/bootstrap.php';
 require_once __DIR__ . '/app/adopciones.php';
+require_once __DIR__ . '/app/veterinarias-mapa.php';
 if (!logged_user()) {
     header('Location: ' . url('ingresar.php?destino=veterinaria'));
     exit;
@@ -26,7 +27,10 @@ if ($clinic && $_SERVER['REQUEST_METHOD'] === 'POST') {
     $action = filter_input(INPUT_POST, 'accion');
 
     try {
-        if ($action === 'publicar') {
+        if ($action === 'perfil') {
+            guardar_perfil_veterinaria(db(), $userId, $_POST, $_FILES['logo'] ?? []);
+            $_SESSION['adopcion_aviso'] = tr('Perfil de la veterinaria guardado.');
+        } elseif ($action === 'publicar') {
             foreach (array_keys($fields) as $field) {
                 $fields[$field] = trim((string) filter_input(INPUT_POST, $field));
             }
@@ -73,7 +77,7 @@ if ($clinic && $_SERVER['REQUEST_METHOD'] === 'POST') {
         header('Location: ' . url('panel-adopciones.php'), true, 303);
         exit;
     } catch (PDOException $e) {
-        $error = 'No pudimos guardar la publicación. Inténtalo de nuevo.';
+        $error = tr('No pudimos guardar los cambios. Inténtalo de nuevo.');
     } catch (RuntimeException $e) {
         $error = $e->getMessage();
     }
@@ -81,6 +85,13 @@ if ($clinic && $_SERVER['REQUEST_METHOD'] === 'POST') {
 
 $records = [];
 if ($clinic) {
+    $perfil = perfil_veterinaria(db(), $userId);
+    $perfilError = $error && ($action ?? '') === 'perfil';
+    if ($perfilError) {
+        foreach (['distrito','direccion','latitud','longitud','publicada'] as $campo) {
+            $perfil[$campo] = (string) filter_input(INPUT_POST, $campo);
+        }
+    }
     $query = db()->prepare('SELECT id, nombre, especie, estado FROM adopciones WHERE veterinaria_id = ? ORDER BY id DESC');
     $query->execute([$userId]);
     $records = $query->fetchAll();
@@ -96,6 +107,10 @@ if ($clinic) {
     <link rel="stylesheet" href="<?= h(url('assets/pages/adopciones.css?v=20261213-panel')) ?>">
     <link rel="stylesheet" href="<?= h(url('assets/pages/forms.css?v=20261129-picker')) ?>">
     <script src="<?= h(url('assets/photo-picker.js?v=20261207-idiomas')) ?>" defer></script>
+    <?php if ($clinic): ?>
+        <?php include __DIR__ . '/partials/mapa-estilos.php'; ?>
+        <link rel="stylesheet" href="<?= h(url('assets/pages/veterinarias-mapa.css?v=1')) ?>">
+    <?php endif; ?>
 </head>
 <body class="refined-page">
 <?php include __DIR__ . '/partials/nav.php'; ?>
@@ -114,6 +129,7 @@ if ($clinic) {
         <?php if ($error): ?><div class="alert error" role="alert"><?= h($error) ?></div><?php endif; ?>
         <?php if ($message): ?><div class="alert" role="status"><?= h($message) ?></div><?php endif; ?>
 
+        <?php include __DIR__ . '/partials/perfil-veterinaria.php'; ?>
         <div class="adoption-workspace">
         <form class="form-card adoption-form" method="post" enctype="multipart/form-data" aria-labelledby="new-adoption-title">
             <h2 id="new-adoption-title"><?= h(tr('Publicar mascota en adopción')) ?></h2>
