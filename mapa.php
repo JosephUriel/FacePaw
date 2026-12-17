@@ -52,7 +52,7 @@ function photo_url(?string $p): string {
     <link rel="stylesheet" href="<?= h(url('assets/app.css?v=20261106-black')) ?>">
     <?php include __DIR__ . '/partials/mapa-estilos.php'; ?>
     <link rel="stylesheet" href="<?= h(url('assets/pages/mapa.css?v=20261128-radar')) ?>">
-    <link rel="stylesheet" href="<?= h(url('assets/pages/veterinarias-mapa.css?v=1')) ?>">
+    <link rel="stylesheet" href="<?= h(url('assets/pages/veterinarias-mapa.css?v=2')) ?>">
 </head>
 <body class="map-page-body">
 
@@ -177,7 +177,12 @@ function photo_url(?string $p): string {
                             <span class="map-report-state"><?= h(tr('Veterinaria')) ?></span>
                             <h2><?= h($v['nombre']) ?></h2>
                             <p><?= h(implode(', ',array_filter([$v['direccion'], $v['distrito']]))) ?></p>
-                            <div class="map-report-links"><button type="button" onclick="focusClinic(<?= (int)$v['id'] ?>)"><?= h(tr('Ubicar')) ?></button></div>
+                            <div class="map-report-links">
+                                <button type="button" onclick="focusClinic(<?= (int)$v['id'] ?>)"><?= h(tr('Ubicar')) ?></button>
+                                <?php if ($v['whatsapp']): ?>
+                                    <a href="https://wa.me/<?= h($v['whatsapp']) ?>" target="_blank" rel="noopener noreferrer">WhatsApp ↗</a>
+                                <?php endif; ?>
+                            </div>
                         </div>
                     </article>
                 <?php endforeach; ?>
@@ -221,6 +226,7 @@ const rawPoints = <?= json_encode(array_map(fn($r) => [
     'url'     => url('detalle.php?id=' . (int) $r['id']),
 ], $reports), JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES | JSON_INVALID_UTF8_SUBSTITUTE | JSON_HEX_TAG) ?>;
 const clinicPoints = <?= json_encode(array_map(static fn($v) => [
+    'whatsapp' => $v['whatsapp'],
     'id' => (int)$v['id'], 'name' => $v['nombre'], 'district' => $v['distrito'], 'address' => $v['direccion'],
     'logo' => $v['logo'] ? url($v['logo']) : null, 'lat' => (float)$v['latitud'], 'lng' => (float)$v['longitud']
 ], $clinics), JSON_HEX_TAG | JSON_INVALID_UTF8_SUBSTITUTE) ?>;
@@ -248,6 +254,7 @@ const mapText = <?= json_encode(array_map('tr', [
     'clinic' => 'Veterinaria',
     'clinics' => 'Veterinarias',
     'directions' => 'Cómo llegar',
+    'whatsapp' => 'Abrir WhatsApp',
     'venues' => 'sedes de campaña',
     'noResults' => 'No hay resultados para esta búsqueda.',
     'noVenues' => 'No hay sedes de campaña para esta búsqueda.',
@@ -422,8 +429,12 @@ function renderClinicMarkers() {
             iconSize:[42,50], iconAnchor:[21,49], popupAnchor:[0,-45]});
         const pin = L.marker([v.lat,v.lng], {icon, title:v.name, riseOnHover:true});
         const route = 'https://www.google.com/maps/dir/?api=1&destination=' + v.lat + ',' + v.lng;
+        const contact = v.whatsapp
+            ? '<span>+' + escapeHtml(v.whatsapp) + '</span><a class="clinic-chat" target="_blank" rel="noopener noreferrer" href="https://wa.me/' +
+                encodeURIComponent(v.whatsapp) + '">' + escapeHtml(mapText.whatsapp) + ' ↗</a>'
+            : '';
         pin.bindPopup('<div class="clinic-popup">'+logo+'<small>'+escapeHtml(mapText.clinic)+'</small><strong>'+
-            escapeHtml(v.name)+'</strong><span>'+escapeHtml(address)+'</span><a target="_blank" rel="noopener noreferrer" href="'+
+            escapeHtml(v.name)+'</strong><span>'+escapeHtml(address)+'</span>'+contact+'<a target="_blank" rel="noopener noreferrer" href="'+
             route+'">'+escapeHtml(mapText.directions)+' ↗</a></div>');
         pin.on('click', () => highlightCard(v.id, 'clinic'));
         pin.addTo(markersLayer);

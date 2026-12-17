@@ -1,6 +1,7 @@
 <?php
 
 return [
+    'WhatsApp público de la veterinaria' => ['Public clinic WhatsApp number', 'WhatsApp público da clínica'],
     'Mi veterinaria en el mapa' => ['My clinic on the map', 'Minha clínica no mapa'],
     'Veterinarias' => ['Veterinary clinics', 'Clínicas veterinárias'],
     'Veterinaria' => ['Veterinary clinic', 'Clínica veterinária'],

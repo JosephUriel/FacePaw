@@ -2,6 +2,7 @@
 <section class="form-card clinic-profile">
     <h2><?= h(tr('Mi veterinaria en el mapa')) ?></h2>
     <p class="sub"><?= h(tr('El pin será público en la web y en Android. Marca la entrada de tu local.')) ?></p>
+    <p class="sub"><?= h(tr('WhatsApp público de la veterinaria')) ?> <strong>+<?= h($clinic['whatsapp']) ?></strong></p>
     <form method="post" enctype="multipart/form-data">
         <input type="hidden" name="csrf" value="<?= h(csrf_token()) ?>">
         <input type="hidden" name="accion" value="perfil">

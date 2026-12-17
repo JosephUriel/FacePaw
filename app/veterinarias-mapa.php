@@ -2,12 +2,18 @@
 
 function veterinarias_publicas(PDO $pdo): array
 {
-    return $pdo->query('SELECT m.id, v.nombre, m.distrito, m.direccion, m.logo, m.latitud, m.longitud
+    $clinicas = $pdo->query('SELECT m.id, v.nombre, v.whatsapp, m.distrito, m.direccion, m.logo, m.latitud, m.longitud
         FROM veterinarias_mapa m
         JOIN veterinarias v ON v.usuario_id = m.veterinaria_id AND v.activo = 1
         JOIN usuarios u ON u.id = v.usuario_id AND u.activo = 1
         WHERE m.publicada = 1 AND m.latitud IS NOT NULL AND m.longitud IS NOT NULL
         ORDER BY v.nombre, m.id')->fetchAll(PDO::FETCH_ASSOC);
+    foreach ($clinicas as $i => $clinica) {
+        if (!preg_match('/^[1-9][0-9]{7,14}$/D', (string)$clinica['whatsapp'])) {
+            $clinicas[$i]['whatsapp'] = null;
+        }
+    }
+    return $clinicas;
 }
 
 function perfil_veterinaria(PDO $pdo, int $usuario): array
