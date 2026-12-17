@@ -1,5 +1,6 @@
 <?php
 require "_base.php";
+header('Cache-Control: no-store');
 $u = usuario_actual($pdo);
 
 if ($_SERVER['REQUEST_METHOD'] === 'POST') {
@@ -22,7 +23,10 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
   out(["ok" => true, "nombre" => $nombre, "telefono" => $tel]);
 }
 
-$st = $pdo->prepare("SELECT nombre, correo, telefono, UNIX_TIMESTAMP(creado_en) AS desde FROM usuarios WHERE id = ?");
+$st = $pdo->prepare("SELECT u.nombre, u.correo, u.telefono, UNIX_TIMESTAMP(u.creado_en) AS desde,
+                            v.nombre AS veterinaria
+                     FROM usuarios u LEFT JOIN veterinarias v ON v.usuario_id = u.id AND v.activo = 1
+                     WHERE u.id = ? AND u.activo = 1");
 $st->execute([$u['id']]);
 $p = $st->fetch();
 
@@ -31,6 +35,7 @@ $st->execute([$u['id']]);
 $r = $st->fetch();
 
 out([
+  "veterinaria" => $p['veterinaria'] ?? null,
   "nombre" => $p['nombre'],
   "correo" => $p['correo'],
   "telefono" => $p['telefono'] ?? '',
