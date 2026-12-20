@@ -52,7 +52,7 @@ function photo_url(?string $p): string {
     <link rel="stylesheet" href="<?= h(url('assets/app.css?v=20261106-black')) ?>">
     <?php include __DIR__ . '/partials/mapa-estilos.php'; ?>
     <link rel="stylesheet" href="<?= h(url('assets/pages/mapa.css?v=20261128-radar')) ?>">
-    <link rel="stylesheet" href="<?= h(url('assets/pages/veterinarias-mapa.css?v=3')) ?>">
+    <link rel="stylesheet" href="<?= h(url('assets/pages/veterinarias-mapa.css?v=4')) ?>">
 </head>
 <body class="map-page-body">
 
