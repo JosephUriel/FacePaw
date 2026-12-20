@@ -11,9 +11,9 @@
 .clinic-upload small, #clinic-status { font-size:.84rem; color:#526477; }
 #clinic-map { height:280px; border-radius:14px; border:1px solid var(--line); isolation:isolate; margin-bottom:.75rem; }
 .map-type-filters [data-type=veterinarias] { grid-column:1/-1; }
-.clinic-marker > div { box-sizing:border-box; display:grid; place-items:center; width:42px; height:42px; border-radius:50% 50% 50% 4px; transform:rotate(-45deg); border:3px solid #125da2; background:white; box-shadow:0 3px 9px #10294344; }
-.clinic-marker img, .clinic-marker span { transform:rotate(45deg); color:#125da2; }
-.clinic-marker img { width:34px; height:34px; object-fit:contain; border-radius:50%; }
+.clinic-marker > div { box-sizing:border-box; position:absolute; top:4px; left:0; width:42px; height:42px; border-radius:50% 50% 50% 4px; transform:rotate(-45deg); border:3px solid #125da2; background:white; box-shadow:0 3px 9px #10294344; }
+.clinic-marker img, .clinic-marker span { position:absolute; top:50%; left:50%; transform:translate(-50%,-50%) rotate(45deg); color:#125da2; }
+.clinic-marker img { width:32px; height:32px; object-fit:contain; border-radius:50%; }
 .map-report-card.clinic-card > img { object-fit:contain; background:white; }
 .clinic-card .map-report-state { color:#125da2; background:#e4f2ff; }
 .clinic-popup { display:grid; justify-items:center; gap:6px; padding:18px; text-align:center; min-width:165px; max-width:225px; overflow-wrap:anywhere; font:14px/1.4 Inter,sans-serif; }
