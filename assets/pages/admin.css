@@ -147,6 +147,13 @@
 }
 .admin-chart-point:hover, .admin-chart-point[aria-pressed="true"] { background: #d74c6c13; }
 .admin-chart-point[aria-pressed="true"] .admin-chart-bar { background: linear-gradient(#854c8b, #55294d); }
+.admin-chart-track { gap: 2px; }
+.admin-chart-track .admin-chart-bar { width: min(28%, 1.5rem); }
+.admin-chart-track .admin-chart-bar.found { background: linear-gradient(#6487d4, #365a9e); }
+.admin-chart-point[aria-pressed="true"] .admin-chart-bar.found { background: #365a9e; }
+.admin-chart-key::before { content: ''; display: inline-block; width: .65rem; height: .65rem; margin-right: .3rem; border-radius: 2px; }
+.admin-chart-key.lost::before { background: #bd3d60; }
+.admin-chart-key.found::before { background: #4664a4; }
 .admin-chart-label { color: var(--admin-muted); font-size: clamp(.56rem, 1.1vw, .74rem); font-variant-numeric: tabular-nums; white-space: nowrap; }
 .admin-chart-detail { display: flex; align-items: baseline; justify-content: space-between; flex-wrap: wrap; gap: .2rem .65rem; margin-top: .65rem; padding: .45rem .6rem; border-radius: 8px; background: #f5f2f8; color: #5b405e; font-size: .78rem; }
 

@@ -16,18 +16,18 @@ if (!isset($periods[$period])) $period = 'dia';
 $chartStart = $periodStart->modify('-' . ($bucketCount - 1) . ' ' . $unit);
 $rangeStart = min($year, $week, $chartStart);
 
-$lossesQuery = $pdo->prepare("SELECT fecha_evento, COUNT(*) AS cantidad FROM reportes
-                              WHERE tipo = 'perdida' AND fecha_evento BETWEEN ? AND ?
-                              GROUP BY fecha_evento ORDER BY fecha_evento");
-$lossesQuery->execute([$rangeStart->format('Y-m-d'), $today->format('Y-m-d')]);
-$losses = $lossesQuery->fetchAll(PDO::FETCH_KEY_PAIR);
+$reportsQuery = $pdo->prepare("SELECT fecha_evento, tipo, COUNT(*) AS cantidad FROM reportes
+                               WHERE tipo IN ('perdida', 'encontrada') AND fecha_evento BETWEEN ? AND ?
+                               GROUP BY fecha_evento, tipo ORDER BY fecha_evento");
+$reportsQuery->execute([$rangeStart->format('Y-m-d'), $today->format('Y-m-d')]);
+$dailyReports = $reportsQuery->fetchAll(PDO::FETCH_ASSOC);
 
 $periodTotals = [];
 foreach ($periods as $key => [, $start]) {
-    $periodTotals[$key] = 0;
+    $periodTotals[$key] = ['perdida' => 0, 'encontrada' => 0];
     $firstDate = $start->format('Y-m-d');
-    foreach ($losses as $date => $count) {
-        if ($date >= $firstDate) $periodTotals[$key] += (int) $count;
+    foreach ($dailyReports as $report) {
+        if ($report['fecha_evento'] >= $firstDate) $periodTotals[$key][$report['tipo']] += (int) $report['cantidad'];
     }
 }
 
@@ -37,21 +37,25 @@ while ($bucket <= $periodStart) {
     $next = $bucket->modify('+1 ' . $unit);
     $firstDate = $bucket->format('Y-m-d');
     $endDate = $next->format('Y-m-d');
-    $count = 0;
-    foreach ($losses as $date => $dailyCount) {
-        if ($date >= $firstDate && $date < $endDate) $count += (int) $dailyCount;
+    $counts = ['perdida' => 0, 'encontrada' => 0];
+    foreach ($dailyReports as $report) {
+        if ($report['fecha_evento'] >= $firstDate && $report['fecha_evento'] < $endDate) {
+            $counts[$report['tipo']] += (int) $report['cantidad'];
+        }
     }
     $chart[] = [
         'label' => $bucket->format($dateFormat),
         'range' => $bucket->format('d/m/Y') . ($unit === 'day' ? '' : ' – ' . min($today, $next->modify('-1 day'))->format('d/m/Y')),
-        'count' => $count,
+        'lost' => $counts['perdida'],
+        'found' => $counts['encontrada'],
     ];
     $bucket = $next;
 }
-$chartMax = max(1, max(array_column($chart, 'count')));
+$chartMax = max(1, max(array_column($chart, 'lost')), max(array_column($chart, 'found')));
 $chartStep = max(1, (int) ceil($chartMax / 4));
 $chartScale = (int) ceil($chartMax / $chartStep) * $chartStep;
-$chartTotal = array_sum(array_column($chart, 'count'));
+$chartLost = array_sum(array_column($chart, 'lost'));
+$chartFound = array_sum(array_column($chart, 'found'));
 $lastPoint = $chart[array_key_last($chart)];
 
 $reportMetrics = $pdo->query("SELECT COUNT(CASE WHEN tipo = 'perdida' AND estado = 'activo' THEN 1 END) AS perdidas_activas,

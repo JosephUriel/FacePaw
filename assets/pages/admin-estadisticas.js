@@ -15,8 +15,7 @@ if (chart && detail) {
         point.setAttribute('aria-pressed', 'true');
         selected = point;
 
-        const count = Number(point.dataset.count);
         range.textContent = point.dataset.range;
-        total.textContent = `${format.format(count)} ${count === 1 ? 'reporte' : 'reportes'}`;
+        total.textContent = `${format.format(Number(point.dataset.lost))} perdidas · ${format.format(Number(point.dataset.found))} encontradas`;
     });
 }
